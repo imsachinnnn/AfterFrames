@@ -1,135 +1,912 @@
 {% extends 'base.html' %}
 
-{% block title %}Dashboard - TrizenAI Photo Sharing{% endblock %}
+{% block title %}Studio Archive — AFTERFRAMES{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-6 sm:space-y-7">
 
-  <!-- Header Section -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800">
-    <div>
-      <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
-        <span>Event Dashboard</span>
-        {% if is_admin %}
-          <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-2.5 py-0.5 rounded font-mono font-medium">Admin Lead</span>
-        {% else %}
-          <span class="text-xs bg-zinc-800 text-zinc-300 border border-zinc-700 px-2.5 py-0.5 rounded font-mono font-medium">Team Member</span>
-        {% endif %}
-      </h1>
-      <p class="text-xs text-zinc-400 mt-1">
-        {% if is_admin %}
-          Manage events, review team uploads, select photos, and publish client galleries.
-        {% else %}
-          View assigned events, upload photographs, and track upload status.
-        {% endif %}
-      </p>
+  <!-- Dynamic Personalized Studio Greeting Banner -->
+  <section data-reveal data-delay="0" class="bg-af-surface border border-af-border-strong rounded-md shadow-studio p-5 sm:p-6 lg:p-7 relative overflow-hidden">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      <div class="space-y-2 max-w-3xl">
+        <div class="flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.2em]">
+          <span class="px-2.5 py-1 rounded-sm font-bold {% if is_admin %}bg-af-deep text-af-on-dark{% else %}bg-af-blush text-af-ink border border-af-border-strong{% endif %}">
+            {% if is_admin %}The Studio Archive // Admin{% else %}Assigned Rolls // Photographer{% endif %}
+          </span>
+          <span class="text-af-lilac-ink font-bold">
+            {{ events_data|length|stringformat:"02d" }} Event{{ events_data|length|pluralize }} Active
+          </span>
+        </div>
+
+        <h1 id="greetingHeadline" data-split-reveal data-delay="40" class="af-greeting-pop leading-[1.04] tracking-[-0.02em]">
+          <span id="greetingLead" class="font-display italic font-bold text-3xl sm:text-5xl xl:text-[3.5rem] text-af-ink">
+            {{ active_greeting.lead }}
+          </span>
+          <span id="greetingAccent" class="font-sans font-bold text-3xl sm:text-4xl xl:text-[2.85rem] text-af-plum-hover tracking-tight block sm:inline sm:ml-2">
+            {{ active_greeting.accent }}
+          </span>
+        </h1>
+
+        <p id="greetingSubline" class="text-sm sm:text-base text-af-body max-w-2xl leading-relaxed">
+          {{ active_greeting.subline }}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap lg:flex-col items-start lg:items-end justify-between gap-2.5 shrink-0">
+        <button type="button" onclick="cycleStudioGreeting()" class="af-btn-secondary px-3.5 py-2 rounded-md font-mono text-[11px] font-semibold uppercase tracking-wider">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-af-lilac-ink af-icon-sparkle"></i>
+          <span>Next Greeting</span>
+        </button>
+        <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-af-muted">
+          {% if is_admin %}Studio Control Room{% else %}Photographer Workspace{% endif %}
+        </span>
+      </div>
     </div>
+  </section>
 
-    {% if is_admin %}
-      <a href="{% url 'event_create' %}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-zinc-950 text-xs font-semibold rounded-md hover:bg-zinc-200 transition shadow-sm">
-        <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Create Event</span>
-      </a>
-    {% endif %}
-  </div>
+  <!-- Editorial Studio Metrics & Interactive Stacked Exhibition Deck -->
+  <section class="border-b border-af-border-strong pb-7 sm:pb-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
 
-  <!-- Events List -->
-  {% if events_data %}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      {% for item in events_data %}
-        <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-5 hover:border-zinc-700 transition flex flex-col justify-between group">
-          
-          <div class="space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <h2 class="font-bold text-base text-white group-hover:text-zinc-100 transition line-clamp-1">
-                {{ item.gallery.title|default:item.event.title }}
-              </h2>
-              {% if item.gallery and item.gallery.is_published %}
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800 shrink-0">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Published
-                </span>
+      <!-- Left: Studio Ledger, Curation Meter & Interactive Contact Strip -->
+      <div data-reveal data-delay="40" class="lg:col-span-7 flex flex-col justify-between gap-4">
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-af-muted font-semibold block">
+              Studio Ledger // Snapshot
+            </span>
+            <h2 class="leading-[0.95] tracking-[-0.02em]">
+              <span class="font-display italic font-bold text-3xl sm:text-4xl text-af-ink">
+                {% if is_admin %}The Studio{% else %}Assigned{% endif %}
+              </span>
+              <span class="font-sans font-bold text-3xl sm:text-4xl text-af-plum-hover uppercase tracking-tight ml-2">
+                {% if is_admin %}Archive.{% else %}Contact Sheets.{% endif %}
+              </span>
+            </h2>
+            <p class="text-xs sm:text-sm text-af-body max-w-xl leading-relaxed pt-1">
+              {% if is_admin %}
+                Organise photography events, coordinate assigned photographers, curate contact sheets, and publish PIN-protected client exhibitions.
               {% else %}
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-900 text-zinc-400 border border-zinc-800 shrink-0">
-                  Draft
+                Access your assigned shoots, upload high-resolution photographs, and review curated selections.
+              {% endif %}
+            </p>
+          </div>
+
+          <!-- Studio Activity Ledger with Animated Counters -->
+          <div data-cascade-grid class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div data-reveal class="bg-af-surface border border-af-border-strong rounded-md p-3">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-af-muted font-semibold block">Events</span>
+              <span class="font-sans font-bold text-xl text-af-ink" data-count-to="{{ events_data|length }}" data-pad="2">{{ events_data|length|stringformat:"02d" }}</span>
+            </div>
+            <div data-reveal class="bg-af-surface border border-af-border-strong rounded-md p-3">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-af-muted font-semibold block">Total Photos</span>
+              <span class="font-sans font-bold text-xl text-af-ink" data-count-to="{{ total_photos_all }}" data-pad="0">{{ total_photos_all }}</span>
+            </div>
+            <div data-reveal class="bg-af-selected border border-af-lilac-ink/45 rounded-md p-3">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-af-lilac-ink font-bold block">Selected</span>
+              <span class="font-sans font-bold text-xl text-af-ink" data-count-to="{{ total_selected_all }}" data-pad="0">{{ total_selected_all }}</span>
+            </div>
+            <div data-reveal class="bg-af-blush border border-af-border-strong rounded-md p-3">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-af-plum-hover font-bold block">Live Galleries</span>
+              <span class="font-sans font-bold text-xl text-af-success" data-count-to="{{ published_count }}" data-pad="2">{{ published_count|stringformat:"02d" }}</span>
+            </div>
+          </div>
+
+          <!-- Live Curation Ratio & Studio Quick-Jump Strip -->
+          <div class="bg-af-surface border border-af-border-strong rounded-md p-4 space-y-3.5 shadow-studio-sm af-corner-brackets">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em]">
+                <span class="text-af-ink font-bold">Curation Ratio // Contact Sheet</span>
+                <span class="text-af-lilac-ink font-bold">{{ total_selected_all }} / {{ total_photos_all }} Plates ({{ curation_ratio }}%)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-sm bg-af-porcelain border border-af-border overflow-hidden">
+                <div class="h-full af-progress-sheen transition-all duration-700" style="width: {{ curation_ratio }}%"></div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-af-border flex flex-wrap items-center justify-between gap-3">
+              {% if is_admin %}
+                <a href="{% url 'event_create' %}" data-magnetic class="af-btn-primary px-4 py-2 font-sans font-semibold text-xs uppercase tracking-wider rounded-md shadow-studio-sm">
+                  <i data-lucide="plus" class="w-4 h-4 af-icon-spin"></i>
+                  <span>Create Event</span>
+                </a>
+              {% else %}
+                <span class="font-mono text-[11px] uppercase tracking-wider text-af-plum-hover font-bold">
+                  Quick Open Assigned Shoots
                 </span>
               {% endif %}
-            </div>
 
-            {% if item.event.description %}
-              <p class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-                {{ item.event.description }}
-              </p>
-            {% endif %}
-
-            <div class="flex flex-wrap items-center gap-y-1.5 gap-x-3 text-[11px] text-zinc-500 pt-1">
-              {% if item.event.event_date %}
-                <div class="flex items-center gap-1">
-                  <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                  <span>{{ item.event.event_date }}</span>
-                </div>
-              {% endif %}
-
-              {% if item.event.location %}
-                <div class="flex items-center gap-1">
-                  <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-                  <span>{{ item.event.location }}</span>
+              {% if events_data %}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {% for item in events_data|slice:":3" %}
+                    <a href="{% url 'event_detail' pk=item.event.pk %}" class="af-btn-secondary px-2.5 py-1.5 rounded-sm font-mono text-[10px] font-semibold">
+                      <span class="text-af-plum-hover font-bold">{{ forloop.counter|stringformat:"02d" }}</span>
+                      <span class="truncate max-w-[115px]">{{ item.gallery.title|default:item.event.title }}</span>
+                      <i data-lucide="arrow-up-right" class="w-3 h-3 af-icon-slide"></i>
+                    </a>
+                  {% endfor %}
                 </div>
               {% endif %}
             </div>
           </div>
+        </div>
 
-          <!-- Bottom Action Bar -->
-          <div class="mt-6 pt-4 border-t border-zinc-800/80 flex items-center justify-between">
-            <div class="text-xs text-zinc-400 font-mono">
-              <span class="text-white font-semibold">{{ item.total_photos }}</span> Photos
-              <span class="text-zinc-600">•</span>
-              <span class="text-emerald-400 font-semibold">{{ item.selected_photos }}</span> Selected
+        <!-- Bottom-Left Studio Archive Filter & Live Share Board (No redundant thumbnails) -->
+        <div class="bg-af-buttercream border border-af-border-strong rounded-md p-4 shadow-studio-sm flex-1 flex flex-col justify-between gap-3.5 af-corner-brackets">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-af-ink font-bold">
+              <span class="w-2 h-2 rounded-full bg-af-plum inline-block"></span>
+              <span>Archive Console // Filter &amp; Share</span>
             </div>
 
-            <a href="{% url 'event_detail' pk=item.event.pk %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 rounded-md transition">
-              <span>Open Studio</span>
-              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-            </a>
+            <div class="flex items-center gap-1.5 font-mono text-[10px]">
+              <button type="button" onclick="filterArchiveEvents('all')" id="archive-filter-all" class="px-2.5 py-1 rounded-sm bg-af-plum text-white font-bold transition">All</button>
+              <button type="button" onclick="filterArchiveEvents('published')" id="archive-filter-published" class="px-2.5 py-1 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-selected font-semibold transition">Live</button>
+              <button type="button" onclick="filterArchiveEvents('draft')" id="archive-filter-draft" class="px-2.5 py-1 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-blush font-semibold transition">Drafts</button>
+            </div>
           </div>
 
-          {% if item.gallery and item.gallery.is_published %}
-            <div class="mt-3 p-2.5 bg-zinc-900/90 border border-zinc-800 rounded-md text-[11px] flex items-center justify-between text-zinc-400">
-              <div class="flex items-center gap-2 truncate">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span class="text-zinc-300 font-medium">Public Gallery Live</span>
-              </div>
-              <button onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ item.gallery.slug }}/'); showToast('Gallery link copied to clipboard!')" class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded text-xs transition border border-zinc-700" title="Copy Public Gallery Link">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span>Copy Link</span>
-              </button>
+          <!-- Instant Search Input -->
+          <div class="relative">
+            <input type="text" id="archiveFilterInput" oninput="applyArchiveFilters()" placeholder="Filter events by title, venue, crew, or gallery slug..." class="w-full pl-8 pr-3 py-2 rounded-md bg-af-surface border border-af-border-strong text-xs font-sans text-af-ink placeholder-af-muted focus:outline-none focus:border-af-plum">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-af-muted absolute left-2.5 top-2.5 pointer-events-none"></i>
+          </div>
+
+          <!-- Active Exhibitions & Quick Share Links -->
+          {% if events_data %}
+            <div class="space-y-2">
+              {% for item in events_data|slice:":3" %}
+                <div class="px-3 py-2 rounded-sm bg-af-surface border border-af-border-strong flex items-center justify-between gap-2.5 transition-transform duration-200 hover:translate-x-1">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="font-mono text-[10px] font-bold text-af-plum-hover shrink-0">{{ forloop.counter|stringformat:"02d" }}</span>
+                    <span class="w-2 h-2 rounded-full shrink-0 {% if item.gallery and item.gallery.is_published and not item.is_expired %}bg-af-success{% elif item.is_expired %}bg-af-error{% else %}bg-af-lilac-ink/60{% endif %}"></span>
+                    <div class="min-w-0">
+                      <p class="font-sans text-xs font-bold text-af-ink truncate">{{ item.gallery.title|default:item.event.title }}</p>
+                      <p class="font-mono text-[9px] text-af-muted truncate">
+                        {% if item.gallery and item.gallery.is_published %}
+                          /gallery/{{ item.gallery.slug }}/
+                        {% else %}
+                          {{ item.total_photos }} photo{{ item.total_photos|pluralize }} · Draft
+                        {% endif %}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    {% if item.gallery and item.gallery.is_published %}
+                      <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ item.gallery.slug }}/'); showToast('Gallery URL copied!');" class="af-btn-secondary px-2 py-1 rounded-sm font-mono text-[9px] font-bold uppercase">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                        <span class="hidden sm:inline">Copy</span>
+                      </button>
+                    {% endif %}
+                    <a href="{% url 'event_detail' pk=item.event.pk %}" class="af-btn-secondary px-2 py-1 rounded-sm font-mono text-[9px] font-bold uppercase">
+                      <span>Studio</span>
+                      <i data-lucide="arrow-up-right" class="w-3 h-3 af-icon-slide"></i>
+                    </a>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="p-3 rounded-sm bg-af-surface border border-dashed border-af-border-strong font-mono text-[11px] text-af-muted text-center">
+              Create your first photography event to populate active client share links here.
             </div>
           {% endif %}
-
         </div>
+      </div>
+
+      <!-- Right: Interactive 3D Flip Exhibition Plate Deck -->
+      <div data-reveal="image" data-delay="90" class="lg:col-span-5 flex flex-col relative pt-2 lg:pt-0">
+        {% if hero_plates %}
+          <div id="deckStage" class="af-deck-stage relative flex-1 flex flex-col">
+            <!-- Pastel Stacked Card Mats Peeking Behind -->
+            <div class="af-deck-mat af-deck-mat--back hidden sm:block absolute inset-x-3 -top-2 bottom-3 rounded-md bg-af-selected border border-af-lilac-ink/35 transform -rotate-2 pointer-events-none" aria-hidden="true"></div>
+            <div class="af-deck-mat af-deck-mat--mid hidden sm:block absolute inset-x-2 -top-1 bottom-2 rounded-md bg-af-blush border border-af-pink transform rotate-1 pointer-events-none" aria-hidden="true"></div>
+
+            <div id="deckFlipFrame" data-tilt-card class="af-collection-card af-corner-brackets af-deck-flip-target relative flex-1 flex flex-col justify-between bg-af-surface border border-af-border-strong rounded-md p-3.5 shadow-studio space-y-3">
+              <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.16em]">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-af-pink border border-af-plum"></span>
+                  <span id="deckCounterLabel" class="font-bold text-af-ink">PLATE 01 / {{ hero_plates|length|stringformat:"02d" }}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  {% if hero_plates|length > 1 %}
+                    <button type="button" id="deckAutoplayBtn" onclick="toggleDeckAutoplay()" title="Toggle Auto-Flip" class="af-btn-secondary px-2 h-7 rounded-sm font-mono text-[9px] font-bold uppercase">
+                      <i data-lucide="play" class="w-3 h-3" id="deckAutoplayIcon"></i>
+                      <span id="deckAutoplayLabel" class="hidden sm:inline">Auto</span>
+                    </button>
+                    <button type="button" onclick="stepHeroPlate(-1)" aria-label="Previous featured plate" class="af-btn-secondary w-7 h-7 rounded-sm p-0">
+                      <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="stepHeroPlate(1)" aria-label="Next featured plate" class="af-btn-secondary w-7 h-7 rounded-sm p-0">
+                      <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                  {% endif %}
+                  <span id="deckStatusPill" class="px-2 py-0.5 rounded-sm font-bold {% if hero_plates.0.is_selected %}bg-af-selected text-af-lilac-ink border border-af-lilac-ink/40{% else %}bg-af-blush text-af-plum-hover border border-af-border-strong{% endif %}">
+                    {% if hero_plates.0.is_selected %}Selected{% else %}Archive{% endif %}
+                  </span>
+                </div>
+              </div>
+
+              <a id="deckImageLink" href="{{ hero_plates.0.event_url }}" data-depth="7" class="af-shutter-reveal block group relative aspect-[16/10] sm:aspect-[4/3] overflow-hidden rounded-sm bg-af-deep">
+                <img id="deckImage" src="{{ hero_plates.0.url }}" alt="{{ hero_plates.0.filename }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-[1.04]">
+                <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
+                  <span id="deckFilenamePill" class="px-2 py-1 rounded-sm bg-af-deep/90 text-af-on-dark border border-af-pink/30 font-mono text-[10px] truncate">
+                    {{ hero_plates.0.filename }}
+                  </span>
+                  <span id="deckDimPill" class="px-2 py-1 rounded-sm bg-af-deep/90 text-af-lilac border border-af-lilac/30 font-mono text-[10px] shrink-0">
+                    {{ hero_plates.0.width }}×{{ hero_plates.0.height }}
+                  </span>
+                </div>
+              </a>
+
+              <div class="pt-1 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <span class="font-mono text-[9px] uppercase tracking-widest text-af-muted block">Exhibition Deck</span>
+                  <p id="deckEventTitle" class="font-display italic font-bold text-lg text-af-ink truncate">{{ hero_plates.0.event_title }}</p>
+                </div>
+                <a id="deckOpenLink" href="{{ hero_plates.0.event_url }}" class="af-btn-secondary px-3 py-1.5 rounded-md font-sans font-semibold text-xs shrink-0">
+                  <span>Open</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5 af-icon-slide"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="bg-af-deep text-af-on-dark border border-af-border-strong rounded-md p-6 sm:p-8 shadow-studio flex-1 flex flex-col justify-between min-h-[270px] af-corner-brackets">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-af-pink font-semibold">
+              <span>Exhibition Deck</span>
+              <span>00 Plates</span>
+            </div>
+            <div class="py-6 space-y-2">
+              <p class="font-display italic text-2xl text-af-on-dark leading-snug">
+                No studio photographs uploaded yet.
+              </p>
+              <p class="font-mono text-xs text-af-on-dark-muted">
+                Create an event or open an assigned shoot to populate the interactive plate deck.
+              </p>
+            </div>
+            <div class="h-2 w-full af-ruler-ticks"></div>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Photography-Led Event Collections -->
+  {% if events_data %}
+    <div id="eventCollectionsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+      {% for item in events_data %}
+        {% if forloop.first %}
+          <!-- LEAD COLLECTION (Full-Width Asymmetric Studio Spread) -->
+          <article data-event-card data-status="{% if item.gallery and item.gallery.is_published %}{% if item.is_expired %}expired{% else %}published{% endif %}{% else %}draft{% endif %}" data-search="{{ item.gallery.title|default:item.event.title }} {{ item.event.location }} {% if item.gallery %}{{ item.gallery.slug }}{% endif %} {% for m in item.assigned_members %}{{ m.name|default:m.email }} {% endfor %}" data-reveal data-delay="60" data-tilt-card class="af-collection-card af-corner-brackets lg:col-span-12 bg-af-surface border border-af-border-strong rounded-md shadow-studio p-5 sm:p-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+
+              <!-- Left: Featured Real Photograph + Supporting Previews -->
+              <div class="lg:col-span-7 flex flex-col justify-between gap-3.5">
+                <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-af-muted font-semibold pb-2 border-b border-af-border af-divider-draw">
+                  <span>Collection {{ forloop.counter|stringformat:"02d" }} // Lead Feature</span>
+                  <span>{{ item.total_photos }} Photo{{ item.total_photos|pluralize }}</span>
+                </div>
+
+                {% if item.preview_frames %}
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" data-depth="6" class="af-shutter-reveal block group relative overflow-hidden rounded-sm bg-af-deep aspect-[16/10]">
+                    <img src="{{ item.preview_frames.0.original_url }}" alt="{{ item.preview_frames.0.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-500 group-hover:scale-[1.04]">
+                  </a>
+
+                  {% if item.preview_frames|length > 1 %}
+                    <div data-cascade-grid class="grid grid-cols-4 gap-2.5">
+                      {% for frame in item.preview_frames|slice:"1:5" %}
+                        <a href="{% url 'event_detail' pk=item.event.pk %}" data-reveal="image" class="af-shutter-reveal relative overflow-hidden rounded-sm bg-af-deep border {% if frame.is_selected %}border-af-lilac-ink ring-2 ring-af-lilac{% else %}border-af-border-strong{% endif %} aspect-[4/3] group/sub block">
+                          <img src="{{ frame.thumb_url }}" alt="{{ frame.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-300 group-hover/sub:scale-105">
+                        </a>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                {% else %}
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" class="flex-1 min-h-[240px] rounded-sm border border-dashed border-af-border-strong bg-af-porcelain flex flex-col items-center justify-center p-8 text-center hover:border-af-plum transition duration-200">
+                    <i data-lucide="image" class="w-7 h-7 text-af-plum-hover mb-2.5"></i>
+                    <span class="font-display italic text-xl text-af-ink font-semibold">No photographs uploaded yet</span>
+                    <span class="font-mono text-[11px] text-af-muted mt-1">Open studio to upload event rolls</span>
+                  </a>
+                {% endif %}
+              </div>
+
+              <!-- Right: Collection Details, Crew, Publication & Expiry Status -->
+              <div class="lg:col-span-5 flex flex-col justify-between gap-6 lg:pl-6 lg:border-l lg:border-af-border">
+                <div class="space-y-4">
+                  <div class="flex items-start justify-between gap-3">
+                    <span class="font-display italic font-bold text-5xl leading-none text-af-plum-hover">
+                      {{ forloop.counter|stringformat:"02d" }}
+                    </span>
+
+                    <div class="flex flex-wrap items-center justify-end gap-1.5 font-mono text-[10px] uppercase tracking-wider">
+                      {% if item.gallery and item.gallery.is_published %}
+                        {% if item.is_expired %}
+                          <span class="px-2.5 py-1 rounded-sm bg-af-error text-white font-bold">Expired</span>
+                        {% else %}
+                          <span class="px-2.5 py-1 rounded-sm bg-af-success text-white font-bold">Published</span>
+                        {% endif %}
+                      {% else %}
+                        <span class="px-2.5 py-1 rounded-sm bg-af-blush text-af-ink border border-af-border-strong font-bold">Draft</span>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <h2 class="font-display font-bold text-3xl sm:text-4xl text-af-ink leading-[1.04]">
+                    {{ item.gallery.title|default:item.event.title }}
+                  </h2>
+
+                  {% if item.event.description %}
+                    <p class="text-xs sm:text-sm text-af-body leading-relaxed">
+                      {{ item.event.description }}
+                    </p>
+                  {% endif %}
+
+                  <!-- Event Metadata -->
+                  <div class="grid grid-cols-2 gap-3 pt-3 border-t border-af-border font-mono text-[11px]">
+                    <div>
+                      <span class="text-[9px] uppercase tracking-wider text-af-muted font-semibold block">Event Date</span>
+                      <span class="text-af-ink font-semibold">{{ item.event.event_date|default:"Not scheduled" }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[9px] uppercase tracking-wider text-af-muted font-semibold block">Location</span>
+                      <span class="text-af-ink font-semibold">{{ item.event.location|default:"Studio / TBD" }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[9px] uppercase tracking-wider text-af-muted font-semibold block">Photos</span>
+                      <span class="text-af-ink font-semibold">{{ item.total_photos }} Total · <span class="px-1.5 py-0.5 rounded-sm bg-af-selected border border-af-lilac-ink/40 text-af-lilac-ink">{{ item.selected_photos }} Selected</span></span>
+                    </div>
+                    <div>
+                      <span class="text-[9px] uppercase tracking-wider text-af-muted font-semibold block">Expiry</span>
+                      {% if item.gallery and item.gallery.expires_at %}
+                        <span class="font-semibold {% if item.is_expired %}text-af-error{% else %}text-af-warning{% endif %}">{{ item.gallery.expires_at|date:"M d, Y H:i" }}</span>
+                      {% else %}
+                        <span class="text-af-muted">No expiry set</span>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <!-- Assigned Photographers -->
+                  <div class="pt-2">
+                    <span class="font-mono text-[9px] uppercase tracking-wider text-af-muted font-semibold block mb-1.5">
+                      Assigned Team ({{ item.assigned_members|length }})
+                    </span>
+                    <div class="flex flex-wrap gap-1.5">
+                      {% for member in item.assigned_members %}
+                        <span class="px-2 py-0.5 rounded-sm bg-af-porcelain border border-af-border-strong font-mono text-[10px] font-medium text-af-ink">
+                          {{ member.name|default:member.email }}
+                        </span>
+                      {% empty %}
+                        <span class="font-mono text-[10px] text-af-muted">No members assigned</span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Studio Actions -->
+                <div class="space-y-2.5 pt-4 border-t border-af-border">
+                  <div class="flex items-center gap-2">
+                    <a href="{% url 'event_detail' pk=item.event.pk %}" data-magnetic class="af-btn-primary flex-1 py-2.5 px-4 rounded-md font-sans font-semibold text-xs uppercase tracking-wider justify-between">
+                      <span>Open Studio Workspace</span>
+                      <i data-lucide="arrow-up-right" class="w-4 h-4 af-icon-slide"></i>
+                    </a>
+                    {% if is_admin %}
+                      <button type="button" onclick="confirmEventDelete('{% url 'event_delete' pk=item.event.pk %}', '{{ item.gallery.title|default:item.event.title|escapejs }}', {{ item.total_photos }})" class="af-btn-secondary p-2.5 rounded-md text-af-error hover:border-af-error shrink-0" title="Delete Entire Event">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    {% endif %}
+                  </div>
+
+                  {% if item.gallery and item.gallery.is_published %}
+                    <div class="p-2.5 rounded-md bg-af-porcelain border border-af-border-strong flex items-center justify-between gap-2 font-mono text-[11px]">
+                      <span class="truncate text-af-ink font-medium">/gallery/{{ item.gallery.slug }}/</span>
+                      <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ item.gallery.slug }}/'); showToast('Gallery link copied to clipboard!');" class="af-btn-secondary px-2.5 py-1 rounded-sm font-sans font-semibold text-[11px] shrink-0">
+                        Copy Link
+                      </button>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+
+            </div>
+          </article>
+
+        {% else %}
+          <!-- SUBSEQUENT COLLECTIONS: Varied Editorial Layouts -->
+          {% cycle 'layout_surface' 'layout_buttercream' 'layout_deep' 'layout_blush' as card_variant silent %}
+
+          {% if card_variant == 'layout_surface' %}
+            <!-- Variant A (7 cols): Porcelain/White Photography-Led Feature -->
+            <article data-event-card data-status="{% if item.gallery and item.gallery.is_published %}{% if item.is_expired %}expired{% else %}published{% endif %}{% else %}draft{% endif %}" data-search="{{ item.gallery.title|default:item.event.title }} {{ item.event.location }} {% if item.gallery %}{{ item.gallery.slug }}{% endif %} {% for m in item.assigned_members %}{{ m.name|default:m.email }} {% endfor %}" data-reveal data-delay="80" data-tilt-card class="af-collection-card af-corner-brackets lg:col-span-7 bg-af-surface border border-af-border-strong rounded-md shadow-studio-sm p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div class="flex items-center justify-between gap-3 pb-3 border-b border-af-border">
+                <div class="flex items-baseline gap-2.5">
+                  <span class="font-display italic font-bold text-3xl text-af-plum-hover leading-none">{{ forloop.counter|stringformat:"02d" }}</span>
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-af-muted font-semibold">{{ item.event.event_date|default:"Undated" }}</span>
+                </div>
+                <div class="flex items-center gap-1.5 font-mono text-[10px] uppercase">
+                  {% if item.gallery and item.gallery.is_published %}
+                    <span class="px-2 py-0.5 rounded-sm font-bold {% if item.is_expired %}bg-af-error text-white{% else %}bg-af-success text-white{% endif %}">
+                      {% if item.is_expired %}Expired{% else %}Published{% endif %}
+                    </span>
+                  {% else %}
+                    <span class="px-2 py-0.5 rounded-sm bg-af-blush text-af-ink border border-af-border-strong font-bold">Draft</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              {% if item.preview_frames %}
+                <div class="grid grid-cols-12 gap-2.5">
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" class="{% if item.preview_frames|length > 1 %}col-span-8{% else %}col-span-12{% endif %} aspect-[16/10] overflow-hidden rounded-sm bg-af-deep block group">
+                    <img src="{{ item.preview_frames.0.original_url }}" alt="{{ item.preview_frames.0.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-300 group-hover:scale-[1.03]">
+                  </a>
+                  {% if item.preview_frames|length > 1 %}
+                    <div class="col-span-4 grid grid-rows-2 gap-2.5">
+                      {% for frame in item.preview_frames|slice:"1:3" %}
+                        <a href="{% url 'event_detail' pk=item.event.pk %}" class="overflow-hidden rounded-sm bg-af-deep block group/sub">
+                          <img src="{{ frame.thumb_url }}" alt="{{ frame.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-200 group-hover/sub:scale-105">
+                        </a>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% else %}
+                <a href="{% url 'event_detail' pk=item.event.pk %}" class="rounded-sm border border-dashed border-af-border-strong bg-af-porcelain py-10 text-center font-mono text-xs text-af-muted hover:border-af-plum transition">
+                  No photographs yet — Open Studio to upload
+                </a>
+              {% endif %}
+
+              <div class="space-y-3">
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-af-ink leading-tight">
+                  {{ item.gallery.title|default:item.event.title }}
+                </h2>
+                {% if item.event.description %}
+                  <p class="text-xs text-af-body line-clamp-2">{{ item.event.description }}</p>
+                {% endif %}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {% for member in item.assigned_members %}
+                    <span class="px-2 py-0.5 rounded-sm bg-af-porcelain border border-af-border-strong font-mono text-[10px] font-medium text-af-ink">{{ member.name|default:member.email }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-af-border flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+                <div class="text-af-ink">
+                  <span class="font-bold">{{ item.total_photos }}</span> Photos ·
+                  <span class="px-1.5 py-0.5 rounded-sm bg-af-selected border border-af-lilac-ink/40 text-af-lilac-ink font-bold">{{ item.selected_photos }} Selected</span>
+                  {% if item.event.location %}<span class="text-af-muted ml-2">{{ item.event.location }}</span>{% endif %}
+                </div>
+                <div class="flex items-center gap-2">
+                  {% if item.gallery and item.gallery.is_published %}
+                    <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ item.gallery.slug }}/'); showToast('Gallery link copied to clipboard!');" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                      Copy Link
+                    </button>
+                  {% endif %}
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" class="af-btn-primary px-3.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                    <span>Open Studio</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 af-icon-slide"></i>
+                  </a>
+                </div>
+              </div>
+            </article>
+
+          {% elif card_variant == 'layout_buttercream' %}
+            <!-- Variant B (5 cols): Buttercream Editorial Folio -->
+            <article data-event-card data-status="{% if item.gallery and item.gallery.is_published %}{% if item.is_expired %}expired{% else %}published{% endif %}{% else %}draft{% endif %}" data-search="{{ item.gallery.title|default:item.event.title }} {{ item.event.location }} {% if item.gallery %}{{ item.gallery.slug }}{% endif %} {% for m in item.assigned_members %}{{ m.name|default:m.email }} {% endfor %}" data-reveal data-delay="120" data-tilt-card class="af-collection-card af-corner-brackets lg:col-span-5 bg-af-buttercream border border-af-border-strong rounded-md p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+                  <span class="text-af-ink font-bold">FOLIO // {{ forloop.counter|stringformat:"02d" }}</span>
+                  {% if item.gallery and item.gallery.is_published %}
+                    <span class="px-2 py-0.5 rounded-sm font-bold {% if item.is_expired %}bg-af-error text-white{% else %}bg-af-success text-white{% endif %}">
+                      {% if item.is_expired %}Expired{% else %}Published{% endif %}
+                    </span>
+                  {% else %}
+                    <span class="px-2 py-0.5 rounded-sm bg-af-surface text-af-ink border border-af-border-strong font-bold">Draft</span>
+                  {% endif %}
+                </div>
+
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-af-ink leading-tight">
+                  {{ item.gallery.title|default:item.event.title }}
+                </h2>
+
+                {% if item.preview_frames %}
+                  <div class="grid grid-cols-3 gap-2">
+                    {% for frame in item.preview_frames|slice:":3" %}
+                      <a href="{% url 'event_detail' pk=item.event.pk %}" class="aspect-[4/5] overflow-hidden rounded-sm bg-af-deep border border-af-border-strong block group">
+                        <img src="{{ frame.thumb_url }}" alt="{{ frame.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-200 group-hover:scale-105">
+                      </a>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+
+                {% if item.event.description %}
+                  <p class="text-xs text-af-body line-clamp-2">{{ item.event.description }}</p>
+                {% endif %}
+
+                <div class="flex flex-wrap gap-1.5">
+                  {% for member in item.assigned_members %}
+                    <span class="px-2 py-0.5 rounded-sm bg-af-surface border border-af-border-strong font-mono text-[10px] font-medium text-af-ink">{{ member.name|default:member.email }}</span>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-af-border-strong space-y-3 font-mono text-[11px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-af-ink">
+                  <span>{{ item.event.event_date|default:"Undated" }}{% if item.event.location %} · {{ item.event.location }}{% endif %}</span>
+                  <span class="font-bold">{{ item.total_photos }} Total · {{ item.selected_photos }} Selected</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  {% if item.gallery and item.gallery.is_published %}
+                    <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ item.gallery.slug }}/'); showToast('Gallery link copied to clipboard!');" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                      Copy Link
+                    </button>
+                  {% else %}
+                    <span></span>
+                  {% endif %}
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" class="af-btn-primary px-3.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                    <span>Open Studio</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 af-icon-slide"></i>
+                  </a>
+                </div>
+              </div>
+            </article>
+
+          {% elif card_variant == 'layout_deep' %}
+            <!-- Variant C (5 cols): Selective Deep Plum Contrast Section -->
+            <article data-event-card data-status="{% if item.gallery and item.gallery.is_published %}{% if item.is_expired %}expired{% else %}published{% endif %}{% else %}draft{% endif %}" data-search="{{ item.gallery.title|default:item.event.title }} {{ item.event.location }} {% if item.gallery %}{{ item.gallery.slug }}{% endif %} {% for m in item.assigned_members %}{{ m.name|default:m.email }} {% endfor %}" data-reveal data-delay="80" data-tilt-card class="af-collection-card af-corner-brackets lg:col-span-5 bg-af-deep text-af-on-dark border border-af-border-strong rounded-md shadow-studio p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+                  <span class="text-af-pink font-bold">ARCHIVE // {{ forloop.counter|stringformat:"02d" }}</span>
+                  {% if item.gallery and item.gallery.is_published %}
+                    <span class="px-2 py-0.5 rounded-sm font-bold {% if item.is_expired %}bg-af-error text-white{% else %}bg-af-success text-white{% endif %}">
+                      {% if item.is_expired %}Expired{% else %}Published{% endif %}
+                    </span>
+                  {% else %}
+                    <span class="px-2 py-0.5 rounded-sm bg-af-deep-soft text-af-on-dark-muted border border-af-on-dark/25 font-semibold">Draft</span>
+                  {% endif %}
+                </div>
+
+                {% if item.preview_frames %}
+                  <div class="grid grid-cols-2 gap-2.5">
+                    {% for frame in item.preview_frames|slice:":2" %}
+                      <a href="{% url 'event_detail' pk=item.event.pk %}" class="aspect-square overflow-hidden rounded-sm bg-af-deep-soft border border-af-on-dark/25 block group">
+                        <img src="{{ frame.thumb_url }}" alt="{{ frame.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-200 group-hover:scale-105">
+                      </a>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+
+                <h2 class="font-display italic font-bold text-2xl sm:text-3xl text-af-on-dark leading-tight">
+                  {{ item.gallery.title|default:item.event.title }}
+                </h2>
+                {% if item.event.description %}
+                  <p class="text-xs text-af-on-dark-muted line-clamp-2">{{ item.event.description }}</p>
+                {% endif %}
+              </div>
+
+              <div class="pt-3 border-t border-af-on-dark/25 space-y-3 font-mono text-[11px]">
+                <div class="flex items-center justify-between text-af-on-dark-muted">
+                  <span>{{ item.event.event_date|default:"Undated" }}</span>
+                  <span class="text-af-lilac font-bold">{{ item.total_photos }} Total · {{ item.selected_photos }} Selected</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  {% if item.gallery and item.gallery.is_published %}
+                    <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ item.gallery.slug }}/'); showToast('Gallery link copied to clipboard!');" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                      Copy Link
+                    </button>
+                  {% else %}
+                    <span></span>
+                  {% endif %}
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" class="af-btn-primary px-3.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                    <span>Open Studio</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 af-icon-slide"></i>
+                  </a>
+                </div>
+              </div>
+            </article>
+
+          {% else %}
+            <!-- Variant D (7 cols): Blush & Powder Lilac Highlight Spread -->
+            <article data-event-card data-status="{% if item.gallery and item.gallery.is_published %}{% if item.is_expired %}expired{% else %}published{% endif %}{% else %}draft{% endif %}" data-search="{{ item.gallery.title|default:item.event.title }} {{ item.event.location }} {% if item.gallery %}{{ item.gallery.slug }}{% endif %} {% for m in item.assigned_members %}{{ m.name|default:m.email }} {% endfor %}" data-reveal data-delay="120" data-tilt-card class="af-collection-card af-corner-brackets lg:col-span-7 bg-af-blush border border-af-pink rounded-md p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-5 items-stretch">
+              <div class="sm:col-span-6 flex flex-col">
+                {% if item.preview_frames %}
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" class="aspect-[4/3] overflow-hidden rounded-sm bg-af-deep border border-af-border-strong block group flex-1">
+                    <img src="{{ item.preview_frames.0.original_url }}" alt="{{ item.preview_frames.0.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-300 group-hover:scale-[1.03]">
+                  </a>
+                {% else %}
+                  <a href="{% url 'event_detail' pk=item.event.pk %}" class="flex-1 min-h-[160px] rounded-sm border border-dashed border-af-plum bg-af-surface flex items-center justify-center p-4 text-center font-mono text-[11px] text-af-muted hover:border-af-plum-hover transition">
+                    No photographs yet
+                  </a>
+                {% endif %}
+              </div>
+
+              <div class="sm:col-span-6 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between font-mono text-[10px] uppercase">
+                    <span class="text-af-ink font-bold">COLLECTION // {{ forloop.counter|stringformat:"02d" }}</span>
+                    {% if item.gallery and item.gallery.is_published %}
+                      <span class="px-2 py-0.5 rounded-sm font-bold {% if item.is_expired %}bg-af-error text-white{% else %}bg-af-success text-white{% endif %}">
+                        {% if item.is_expired %}Expired{% else %}Published{% endif %}
+                      </span>
+                    {% else %}
+                      <span class="px-2 py-0.5 rounded-sm bg-af-surface text-af-ink border border-af-border-strong font-bold">Draft</span>
+                    {% endif %}
+                  </div>
+
+                  <h2 class="font-display font-bold text-2xl sm:text-3xl text-af-ink leading-tight">
+                    {{ item.gallery.title|default:item.event.title }}
+                  </h2>
+
+                  {% if item.event.description %}
+                    <p class="text-xs text-af-body line-clamp-2">{{ item.event.description }}</p>
+                  {% endif %}
+
+                  <div class="flex flex-wrap gap-1.5">
+                    {% for member in item.assigned_members %}
+                      <span class="px-2 py-0.5 rounded-sm bg-af-surface border border-af-border-strong font-mono text-[10px] font-medium text-af-ink">{{ member.name|default:member.email }}</span>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div class="space-y-2.5 pt-3 border-t border-af-plum/25 font-mono text-[11px]">
+                  <div class="flex items-center justify-between text-af-ink">
+                    <span>{{ item.event.event_date|default:"Undated" }}</span>
+                    <span class="font-bold">{{ item.total_photos }} Total · {{ item.selected_photos }} Selected</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    {% if item.gallery and item.gallery.is_published %}
+                      <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ item.gallery.slug }}/'); showToast('Gallery link copied to clipboard!');" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                        Copy Link
+                      </button>
+                    {% else %}
+                      <span></span>
+                    {% endif %}
+                    {% if is_admin %}
+                      <button type="button" onclick="confirmEventDelete('{% url 'event_delete' pk=item.event.pk %}', '{{ item.gallery.title|default:item.event.title|escapejs }}', {{ item.total_photos }})" class="af-btn-secondary p-1.5 rounded-md text-af-error hover:border-af-error shrink-0" title="Delete Event">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    {% endif %}
+                    <a href="{% url 'event_detail' pk=item.event.pk %}" class="af-btn-primary px-3.5 py-1.5 rounded-md font-sans font-semibold text-xs">
+                      <span>Open Studio</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5 af-icon-slide"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          {% endif %}
+        {% endif %}
       {% endfor %}
     </div>
   {% else %}
-    <div class="text-center py-16 bg-[#18181b] border border-zinc-800 rounded-xl max-w-md mx-auto my-8">
-      <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto mb-3 text-zinc-500">
+    <!-- Studio Empty State -->
+    <div class="bg-af-surface border border-af-border-strong rounded-md shadow-studio p-10 sm:p-16 text-center max-w-xl mx-auto my-8">
+      <div class="w-12 h-12 rounded-md bg-af-blush border border-af-border-strong flex items-center justify-center mx-auto mb-4 text-af-plum-hover">
         <i data-lucide="folder-open" class="w-6 h-6"></i>
       </div>
-      <h3 class="text-sm font-semibold text-white">No Events Found</h3>
-      <p class="text-xs text-zinc-400 mt-1 max-w-xs mx-auto">
+      <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-af-muted font-semibold block mb-1">Studio Archive // 00 Events</span>
+      <h3 class="font-display italic font-bold text-3xl text-af-ink">No Photography Events Yet</h3>
+      <p class="text-xs sm:text-sm text-af-body mt-2 max-w-sm mx-auto leading-relaxed">
         {% if is_admin %}
-          Create your first photography event to start collaborating with your team.
+          Create your first event to assign photographers, upload photographs, and publish a PIN-protected client gallery.
         {% else %}
-          You have not been assigned to any events yet. Ask an Admin to assign you.
+          You have not been assigned to any events yet. Ask a Studio Admin to assign you to an event.
         {% endif %}
       </p>
       {% if is_admin %}
-        <a href="{% url 'event_create' %}" class="inline-flex items-center gap-2 px-4 py-2 mt-4 bg-white text-zinc-950 text-xs font-semibold rounded-md hover:bg-zinc-200 transition">
+        <a href="{% url 'event_create' %}" class="af-btn-primary px-5 py-2.5 mt-6 font-sans font-semibold text-xs uppercase tracking-wider rounded-md">
           <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Create Event</span>
+          <span>Create First Event</span>
         </a>
       {% endif %}
     </div>
   {% endif %}
 
 </div>
+{{ greetings_pool|json_script:"studio-greetings-data" }}
+{{ hero_plates|json_script:"studio-plates-data" }}
+
+{% if is_admin %}
+<!-- Delete Entire Event Confirmation Modal -->
+<div id="deleteEventModal" class="af-modal-backdrop fixed inset-0 z-50 bg-af-deep/85 hidden flex items-center justify-center p-4" onclick="if(event.target===this)closeDeleteEventModal()">
+  <div class="af-modal-panel bg-af-surface text-af-ink border-2 border-af-error rounded-md shadow-studio-lg max-w-md w-full p-6 space-y-4">
+    <div class="flex items-center justify-between border-b border-af-border pb-3">
+      <span class="font-mono text-[10px] font-bold uppercase tracking-widest bg-af-blush text-af-error border border-af-error px-2 py-0.5 rounded-sm">Warning // Delete Event</span>
+      <i data-lucide="alert-triangle" class="w-4 h-4 text-af-error"></i>
+    </div>
+    <div>
+      <h3 id="deleteEventTitle" class="font-sans font-bold text-lg text-af-ink">Delete Entire Event?</h3>
+      <p id="deleteEventMessage" class="text-xs text-af-body mt-1.5 font-sans leading-relaxed"></p>
+    </div>
+    <form id="deleteEventForm" method="post" action="" class="flex items-center gap-3 pt-2">
+      {% csrf_token %}
+      <button type="button" onclick="closeDeleteEventModal()" class="af-btn-secondary w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold">
+        Cancel
+      </button>
+      <button type="submit" class="af-btn-danger w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold">
+        Delete Event Permanently
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.confirmEventDelete = function (actionUrl, eventTitle, photoCount) {
+    const modal = document.getElementById('deleteEventModal');
+    const form = document.getElementById('deleteEventForm');
+    const title = document.getElementById('deleteEventTitle');
+    const msg = document.getElementById('deleteEventMessage');
+    if (form) form.action = actionUrl;
+    if (title) title.textContent = `Delete "${eventTitle}"?`;
+    if (msg) {
+      msg.textContent = `This will permanently delete the entire event, its customer gallery, crew assignments, and all ${photoCount} uploaded photograph(s) from storage. This cannot be undone.`;
+    }
+    if (modal && window.afOpenModal) window.afOpenModal(modal);
+  };
+
+  window.closeDeleteEventModal = function () {
+    const modal = document.getElementById('deleteEventModal');
+    if (modal && window.afCloseModal) window.afCloseModal(modal);
+  };
+
+  (function () {
+    const raw = document.getElementById('studio-greetings-data');
+    if (raw) {
+      let pool = [];
+      try { pool = JSON.parse(raw.textContent || '[]'); } catch (e) { pool = []; }
+      if (pool.length) {
+        const leadEl = document.getElementById('greetingLead');
+        const accentEl = document.getElementById('greetingAccent');
+        const subEl = document.getElementById('greetingSubline');
+        const headlineEl = document.getElementById('greetingHeadline');
+        let idx = Math.max(0, pool.findIndex((g) => g.lead === (leadEl && leadEl.textContent.trim())));
+
+        window.cycleStudioGreeting = function () {
+          if (!pool.length || !leadEl || !accentEl || !subEl) return;
+          idx = (idx + 1) % pool.length;
+          const item = pool[idx];
+          if (headlineEl) {
+            headlineEl.classList.remove('af-greeting-pop');
+            void headlineEl.offsetWidth;
+            headlineEl.classList.add('af-greeting-pop');
+          }
+          leadEl.textContent = item.lead;
+          accentEl.textContent = item.accent;
+          subEl.textContent = item.subline;
+          if (headlineEl && window.afSplitReveal) {
+            delete headlineEl.dataset.splitDone;
+            window.afSplitReveal(headlineEl);
+          }
+        };
+      }
+    }
+
+    const platesRaw = document.getElementById('studio-plates-data');
+    if (platesRaw) {
+      let plates = [];
+      try { plates = JSON.parse(platesRaw.textContent || '[]'); } catch (e) { plates = []; }
+      if (plates.length) {
+        let plateIdx = 0;
+        let autoplayTimer = null;
+        const stageEl = document.getElementById('deckStage');
+        const flipEl = document.getElementById('deckFlipFrame');
+        const imgEl = document.getElementById('deckImage');
+        const linkEl = document.getElementById('deckImageLink');
+        const openEl = document.getElementById('deckOpenLink');
+        const counterEl = document.getElementById('deckCounterLabel');
+        const statusEl = document.getElementById('deckStatusPill');
+        const fnEl = document.getElementById('deckFilenamePill');
+        const dimEl = document.getElementById('deckDimPill');
+        const titleEl = document.getElementById('deckEventTitle');
+        const stripButtons = Array.from(document.querySelectorAll('[data-strip-index]'));
+
+        function syncStripHighlight(activeIdx) {
+          stripButtons.forEach((btn, idx) => {
+            const isActive = idx === activeIdx;
+            btn.classList.toggle('is-active', isActive);
+            btn.classList.toggle('border-af-plum', isActive);
+            btn.classList.toggle('border-af-border-strong', !isActive);
+          });
+        }
+
+        function renderDeckTo(nextIdx, direction) {
+          if (plates.length <= 1 && nextIdx === plateIdx) return;
+          plateIdx = nextIdx;
+          const item = plates[plateIdx];
+          syncStripHighlight(plateIdx);
+
+          const updateMetadata = () => {
+            if (linkEl) linkEl.href = item.event_url;
+            if (openEl) openEl.href = item.event_url;
+            if (counterEl) {
+              counterEl.textContent = `PLATE ${String(plateIdx + 1).padStart(2, '0')} / ${String(plates.length).padStart(2, '0')}`;
+            }
+            if (fnEl) fnEl.textContent = item.filename;
+            if (dimEl) dimEl.textContent = `${item.width}×${item.height}`;
+            if (titleEl) titleEl.textContent = item.event_title;
+            if (statusEl) {
+              statusEl.textContent = item.is_selected ? 'Selected' : 'Archive';
+              statusEl.className = item.is_selected
+                ? 'px-2 py-0.5 rounded-sm font-bold bg-af-selected text-af-lilac-ink border border-af-lilac-ink/40 af-select-pop'
+                : 'px-2 py-0.5 rounded-sm font-bold bg-af-blush text-af-plum-hover border border-af-border-strong af-select-pop';
+            }
+          };
+
+          if (window.afFlipPhotoCard && flipEl && imgEl) {
+            window.afFlipPhotoCard(stageEl, flipEl, imgEl, item.url, item.filename, direction, updateMetadata);
+          } else {
+            if (imgEl) {
+              imgEl.src = item.url;
+              imgEl.alt = item.filename;
+            }
+            updateMetadata();
+          }
+        }
+
+        window.stepHeroPlate = function (delta) {
+          if (plates.length <= 1) return;
+          const nextIdx = (plateIdx + delta + plates.length) % plates.length;
+          renderDeckTo(nextIdx, delta);
+        };
+
+        window.selectHeroPlate = function (targetIdx) {
+          if (targetIdx === plateIdx || targetIdx < 0 || targetIdx >= plates.length) return;
+          const dir = targetIdx > plateIdx ? 1 : -1;
+          renderDeckTo(targetIdx, dir);
+        };
+
+        window.toggleDeckAutoplay = function () {
+          const btn = document.getElementById('deckAutoplayBtn');
+          const lbl = document.getElementById('deckAutoplayLabel');
+          const icon = document.getElementById('deckAutoplayIcon');
+          if (autoplayTimer) {
+            clearInterval(autoplayTimer);
+            autoplayTimer = null;
+            if (lbl) lbl.textContent = 'Auto';
+            if (icon) icon.setAttribute('data-lucide', 'play');
+            if (btn) btn.classList.remove('bg-af-selected', 'border-af-lilac-ink');
+          } else {
+            autoplayTimer = setInterval(() => window.stepHeroPlate(1), 3600);
+            if (lbl) lbl.textContent = 'Playing';
+            if (icon) icon.setAttribute('data-lucide', 'pause');
+            if (btn) btn.classList.add('bg-af-selected', 'border-af-lilac-ink');
+          }
+          if (window.lucide) lucide.createIcons();
+        };
+      }
+    }
+
+    // Archive Event Filter & Live Search
+    let activeArchiveFilter = 'all';
+    window.applyArchiveFilters = function () {
+      const q = (document.getElementById('archiveFilterInput')?.value || '').toLowerCase().trim();
+      document.querySelectorAll('[data-event-card]').forEach((card) => {
+        const status = card.getAttribute('data-status') || '';
+        const haystack = (card.getAttribute('data-search') || '').toLowerCase();
+        const matchesStatus =
+          activeArchiveFilter === 'all' ||
+          (activeArchiveFilter === 'published' && status === 'published') ||
+          (activeArchiveFilter === 'draft' && status !== 'published');
+        const matchesQuery = !q || haystack.includes(q);
+        card.classList.toggle('hidden', !(matchesStatus && matchesQuery));
+      });
+    };
+
+    window.filterArchiveEvents = function (mode) {
+      activeArchiveFilter = mode;
+      ['all', 'published', 'draft'].forEach((k) => {
+        const btn = document.getElementById(`archive-filter-${k}`);
+        if (!btn) return;
+        btn.className = k === mode
+          ? 'px-2.5 py-1 rounded-sm bg-af-plum text-white font-bold transition'
+          : 'px-2.5 py-1 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-selected font-semibold transition';
+      });
+      window.applyArchiveFilters();
+    };
+  })();
+</script>
 {% endblock %}

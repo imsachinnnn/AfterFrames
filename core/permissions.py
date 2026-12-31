@@ -15,11 +15,24 @@ def is_assigned_to_event(user, event):
     return EventMember.objects.filter(event=event, user=user).exists()
 
 
+def is_superuser_user(user):
+    return user.is_authenticated and user.is_superuser
+
+
 def admin_required(view_func):
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
         if not is_admin_user(request.user):
             raise PermissionDenied("Only Admin leads can perform this action.")
+        return view_func(request, *args, **kwargs)
+    return _wrapped_view
+
+
+def superuser_required(view_func):
+    @wraps(view_func)
+    def _wrapped_view(request, *args, **kwargs):
+        if not is_superuser_user(request.user):
+            raise PermissionDenied("Only Studio Superusers can manage pre-provisioned crew accounts.")
         return view_func(request, *args, **kwargs)
     return _wrapped_view
 

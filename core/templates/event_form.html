@@ -1,69 +1,108 @@
 {% extends 'base.html' %}
 
-{% block title %}Create Event - TrizenAI Photo Sharing{% endblock %}
+{% block title %}Create Event — AFTERFRAMES{% endblock %}
 
 {% block content %}
-<div class="max-w-xl mx-auto my-8">
-  <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-8 shadow-xl">
-    
-    <div class="flex items-center gap-3 pb-6 border-b border-zinc-800 mb-6">
-      <a href="{% url 'dashboard' %}" class="p-2 bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-400 hover:text-white transition">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-      </a>
-      <div>
-        <h1 class="text-lg font-bold text-white tracking-tight">Create Photography Event</h1>
-        <p class="text-xs text-zinc-400">Initialize an event for team photo collection</p>
-      </div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start py-2 sm:py-6">
+
+  <!-- Left Buttercream & Blush Editorial Brief Column -->
+  <div data-reveal data-delay="0" class="lg:col-span-5 bg-af-buttercream border border-af-border-strong rounded-md p-6 sm:p-8 space-y-6">
+    <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-af-ink hover:text-af-plum-hover transition">
+      <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+      <span>Back to Archive</span>
+    </a>
+
+    <div class="space-y-2 pt-2">
+      <span class="inline-block px-2.5 py-0.5 rounded-sm bg-af-selected text-af-lilac-ink font-mono text-[10px] font-bold uppercase tracking-[0.18em] border border-af-lilac-ink/45">
+        New Studio Event
+      </span>
+      <h1 class="leading-[0.92]" data-split-reveal data-delay="40">
+        <span class="block font-sans font-bold text-3xl sm:text-4xl text-af-ink uppercase tracking-tight">Create</span>
+        <span class="block font-display italic font-bold text-4xl sm:text-5xl text-af-plum-hover">Collection</span>
+      </h1>
     </div>
 
-    <form method="post" class="space-y-4">
-      {% csrf_token %}
+    <p class="text-xs sm:text-sm text-af-body leading-relaxed">
+      Initialize a photography event to assign contributing photographers, ingest high-resolution rolls, curate selections on the contact sheet, and deliver a PIN-protected client gallery.
+    </p>
 
-      <div>
-        <label class="block text-xs font-medium text-zinc-300 mb-1.5">Event Title *</label>
-        {{ form.title }}
-        {% if form.title.errors %}
-          <p class="text-[11px] text-red-400 mt-1">{{ form.title.errors.0 }}</p>
-        {% endif %}
+    <div class="pt-4 border-t border-af-border-strong">
+      <div class="h-2 w-full af-ruler-ticks mb-3"></div>
+      <div class="font-mono text-[10px] uppercase tracking-widest text-af-muted flex items-center justify-between">
+        <span>Private R2 Archive</span>
+        <span class="text-af-success font-bold">Ready</span>
       </div>
-
-      <div>
-        <label class="block text-xs font-medium text-zinc-300 mb-1.5">Description / Notes</label>
-        {{ form.description }}
-        {% if form.description.errors %}
-          <p class="text-[11px] text-red-400 mt-1">{{ form.description.errors.0 }}</p>
-        {% endif %}
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-medium text-zinc-300 mb-1.5">Event Date</label>
-          {{ form.event_date }}
-          {% if form.event_date.errors %}
-            <p class="text-[11px] text-red-400 mt-1">{{ form.event_date.errors.0 }}</p>
-          {% endif %}
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-zinc-300 mb-1.5">Location / Venue</label>
-          {{ form.location }}
-          {% if form.location.errors %}
-            <p class="text-[11px] text-red-400 mt-1">{{ form.location.errors.0 }}</p>
-          {% endif %}
-        </div>
-      </div>
-
-      <div class="pt-4 flex items-center justify-end gap-3 border-t border-zinc-800">
-        <a href="{% url 'dashboard' %}" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 rounded-md transition">
-          Cancel
-        </a>
-        <button type="submit" class="px-5 py-2 bg-white text-zinc-950 font-semibold text-xs rounded-md hover:bg-zinc-200 transition flex items-center gap-2">
-          <i data-lucide="check" class="w-4 h-4"></i>
-          <span>Save Event</span>
-        </button>
-      </div>
-
-    </form>
+    </div>
   </div>
+
+  <!-- Right Studio Surface Specification Card -->
+  <div data-reveal data-delay="80" class="lg:col-span-7">
+    <div class="bg-af-surface border border-af-border-strong rounded-md p-6 sm:p-8 shadow-studio af-corner-brackets">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-af-border af-divider-draw">
+        <span class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-af-ink">
+          Event Specifications
+        </span>
+        <span class="px-2 py-0.5 rounded-sm bg-af-blush border border-af-border-strong text-af-plum-hover font-mono text-[10px] font-semibold uppercase">Form // 01</span>
+      </div>
+
+      <form method="post" class="space-y-5">
+        {% csrf_token %}
+
+        <div>
+          <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">
+            Event Title *
+          </label>
+          {{ form.title }}
+          {% if form.title.errors %}
+            <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.title.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">
+            Description / Editorial Notes
+          </label>
+          {{ form.description }}
+          {% if form.description.errors %}
+            <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.description.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">
+              Event Date
+            </label>
+            {{ form.event_date }}
+            {% if form.event_date.errors %}
+              <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.event_date.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+          <div>
+            <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">
+              Location / Venue
+            </label>
+            {{ form.location }}
+            {% if form.location.errors %}
+              <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.location.errors.0 }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="pt-5 flex items-center justify-end gap-3 border-t border-af-border">
+          <a href="{% url 'dashboard' %}" class="af-btn-secondary px-4 py-2.5 rounded-md font-sans font-semibold text-xs">
+            Cancel
+          </a>
+          <button type="submit" data-magnetic class="af-btn-primary px-6 py-2.5 rounded-md font-sans font-semibold text-xs uppercase tracking-wider">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Save Event</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
 </div>
 {% endblock %}

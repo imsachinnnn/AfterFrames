@@ -211,3 +211,149 @@ class PhotoSharingTestCase(TestCase):
         res_success = self.client.post(url, {"photo_ids": [str(self.photo.id)]}, content_type="application/json")
         self.assertEqual(res_success.status_code, 200)
         self.assertFalse(Photo.objects.filter(id=self.photo.id).exists())
+
+    # 11. Superuser Crew Dashboard RBAC & Lifecycle Test
+    def test_superuser_crew_management_console_and_permissions(self):
+        superuser = User.objects.create_superuser(
+            username="super@trizen.com",
+            email="super@trizen.com",
+            password="SuperPass123!",
+            name="Studio Director",
+        )
+        crew_url = reverse("crew_dashboard")
+
+        # Team member & non-superuser Admin are forbidden -> 403
+        self.client.login(username="team_a@trizen.com", password="TeamPass123!")
+        self.assertEqual(self.client.get(crew_url).status_code, 403)
+        self.client.logout()
+
+        self.client.login(username="admin@trizen.com", password="AdminPass123!")
+        self.assertEqual(self.client.get(crew_url).status_code, 403)
+        self.client.logout()
+
+        # Superuser can load Crew Console and create new pre-provisioned crew account
+        self.client.login(username="super@trizen.com", password="SuperPass123!")
+        res_get = self.client.get(crew_url)
+        self.assertEqual(res_get.status_code, 200)
+        self.assertContains(res_get, "Studio Crew")
+
+        res_create = self.client.post(crew_url, {
+            "name": "Meera Nair",
+            "email": "meera@trizen.com",
+            "role": User.Role.TEAM_MEMBER,
+            "password": "CrewPass123!",
+            "password_confirm": "CrewPass123!",
+        })
+        self.assertEqual(res_create.status_code, 302)
+        new_crew = User.objects.get(email="meera@trizen.com")
+        self.assertEqual(new_crew.role, User.Role.TEAM_MEMBER)
+        self.assertTrue(new_crew.is_active)
+
+        # Toggle role to ADMIN
+        res_role = self.client.post(
+            reverse("crew_update_role", kwargs={"pk": new_crew.id}),
+            {"role": User.Role.ADMIN},
+        )
+        self.assertEqual(res_role.status_code, 302)
+        new_crew.refresh_from_db()
+        self.assertEqual(new_crew.role, User.Role.ADMIN)
+
+        # Reset password and verify new login works
+        res_pw = self.client.post(
+            reverse("crew_reset_password", kwargs={"pk": new_crew.id}),
+            {"new_password": "ResetPass999!", "confirm_password": "ResetPass999!"},
+        )
+        self.assertEqual(res_pw.status_code, 302)
+        self.client.logout()
+        self.assertTrue(self.client.login(username="meera@trizen.com", password="ResetPass999!"))
+
+        # Suspend crew member as superuser (cannot self-suspend)
+        self.client.logout()
+        self.client.login(username="super@trizen.com", password="SuperPass123!")
+        self.client.post(reverse("crew_toggle_active", kwargs={"pk": superuser.id}))
+        superuser.refresh_from_db()
+        self.assertTrue(superuser.is_active)
+
+        self.client.post(reverse("crew_toggle_active", kwargs={"pk": new_crew.id}))
+        new_crew.refresh_from_db()
+        self.assertFalse(new_crew.is_active)
+        self.client.logout()
+        self.assertFalse(self.client.login(username="meera@trizen.com", password="ResetPass999!"))
+
+        # Non-superuser cannot call crew_delete -> 403
+        self.client.login(username="team_a@trizen.com", password="TeamPass123!")
+        self.assertEqual(
+            self.client.post(reverse("crew_delete", kwargs={"pk": new_crew.id})).status_code,
+            403,
+        )
+        self.client.logout()
+
+        # Superuser cannot delete self, can permanently delete crew account
+        self.client.login(username="super@trizen.com", password="SuperPass123!")
+        self.client.post(reverse("crew_delete", kwargs={"pk": superuser.id}))
+        self.assertTrue(User.objects.filter(id=superuser.id).exists())
+
+        res_del = self.client.post(reverse("crew_delete", kwargs={"pk": new_crew.id}))
+        self.assertRedirects(res_del, crew_url)
+        self.assertFalse(User.objects.filter(id=new_crew.id).exists())
+
+    # 12. Superuser Login Tab, Bulk Photo Delete, and Full Event Delete Test
+    def test_superuser_login_portal_bulk_photo_delete_and_event_delete(self):
+        User.objects.create_superuser(
+            username="director@trizen.com",
+            email="director@trizen.com",
+            password="DirectorPass123!",
+            name="Studio Director",
+        )
+        login_url = reverse("login")
+
+        # Non-superuser attempting Superuser Login portal is rejected cleanly
+        res_non_super = self.client.post(login_url, {
+            "email": "admin@trizen.com",
+            "password": "AdminPass123!",
+            "portal": "superuser",
+        })
+        self.assertEqual(res_non_super.status_code, 200)
+        self.assertContains(res_non_super, "does not have Superuser privileges")
+
+        # Superuser logging in via Superuser Login portal redirects to /crew/
+        res_super = self.client.post(login_url, {
+            "email": "director@trizen.com",
+            "password": "DirectorPass123!",
+            "portal": "superuser",
+        })
+        self.assertRedirects(res_super, reverse("crew_dashboard"))
+
+        # Bulk photo delete via API removes multiple photos at once
+        photo2 = Photo.objects.create(
+            event=self.event,
+            uploaded_by=self.admin_user,
+            image=SimpleUploadedFile("bulk2.jpg", b"abc", content_type="image/jpeg"),
+            filename="bulk2.jpg",
+            storage_location="test/bulk2.jpg",
+            file_size=3,
+            mime_type="image/jpeg",
+        )
+        del_url = reverse("api_photo_delete", kwargs={"event_id": self.event.id})
+        res_bulk = self.client.post(
+            del_url,
+            {"photo_ids": [str(self.photo.id), str(photo2.id)]},
+            content_type="application/json",
+        )
+        self.assertEqual(res_bulk.status_code, 200)
+        self.assertEqual(res_bulk.json()["deleted_count"], 2)
+        self.assertEqual(self.event.photos.count(), 0)
+
+        # Team Member cannot delete entire event -> 403
+        ev_del_url = reverse("event_delete", kwargs={"pk": self.event.id})
+        self.client.logout()
+        self.client.login(username="team_a@trizen.com", password="TeamPass123!")
+        self.assertEqual(self.client.post(ev_del_url).status_code, 403)
+        self.assertTrue(Event.objects.filter(id=self.event.id).exists())
+
+        # Admin can delete entire event -> redirects to dashboard & cascades
+        self.client.logout()
+        self.client.login(username="admin@trizen.com", password="AdminPass123!")
+        res_ev_del = self.client.post(ev_del_url)
+        self.assertRedirects(res_ev_del, reverse("dashboard"))
+        self.assertFalse(Event.objects.filter(id=self.event.id).exists())

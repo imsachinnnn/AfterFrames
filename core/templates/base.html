@@ -1,93 +1,124 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}TrizenAI Photo Sharing Platform{% endblock %}</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com?plugins=forms,aspect-ratio"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Custom Styling -->
-  <link rel="stylesheet" href="/static/css/main.css">
+  <title>{% block title %}AFTERFRAMES — Studio Archive &amp; Private Exhibitions{% endblock %}</title>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f4f4f5',
-              100: '#e4e4e7',
-              500: '#71717a',
-              900: '#18181b',
-              950: '#09090b',
-            }
-          }
+    (function () {
+      try {
+        if (localStorage.getItem('af_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
         }
-      }
-    }
+      } catch (e) {}
+    })();
   </script>
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}?v=20261231h">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=20261231h">
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-zinc-800 selection:text-white">
+<body class="bg-af-porcelain text-af-ink min-h-screen flex flex-col antialiased selection:bg-af-selected selection:text-af-ink">
 
-  <!-- Header / Navigation -->
-  <header class="border-b border-zinc-800 bg-[#121215] sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      
-      <!-- Brand Logo -->
-      <a href="{% url 'dashboard' %}" class="flex items-center gap-2.5 group">
-        <div class="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center text-white group-hover:border-zinc-500 transition">
-          <i data-lucide="camera" class="w-4 h-4"></i>
-        </div>
-        <div class="flex flex-col">
-          <span class="font-bold text-sm tracking-tight text-white flex items-center gap-1.5">
-            Trizen<span class="text-zinc-400 font-normal">Photos</span>
-          </span>
-          <span class="text-[10px] text-zinc-500 font-mono tracking-wider uppercase">Event Studio</span>
-        </div>
-      </a>
+  <!-- Deep Plum Aperture Curtain Page Transition Overlay -->
+  <div id="afPageCurtain" class="af-page-curtain" aria-hidden="true">
+    <div class="af-curtain-panel af-curtain-panel--top"></div>
+    <div class="af-curtain-panel af-curtain-panel--bottom"></div>
+    <div class="af-curtain-mark">
+      {% include 'partials/brand_mark.html' with on_dark=True %}
+    </div>
+  </div>
 
-      <!-- Navigation Actions -->
-      <div class="flex items-center gap-4">
+  <!-- Studio Navigation -->
+  <header id="siteHeader" class="af-header border-b border-af-border bg-af-surface sticky top-0 z-40">
+    <div class="w-full h-[3px] flex af-stripe-bar">
+      <div class="w-1/2 bg-af-pink"></div>
+      <div class="w-1/4 bg-af-lilac"></div>
+      <div class="w-1/4 bg-af-buttercream"></div>
+    </div>
+
+    <div class="af-header-inner max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+
+      <!-- Brand Wordmark & Studio Subtitle -->
+      <div class="flex items-center gap-6">
+        <a href="{% url 'home' %}" class="group focus:outline-none">
+          <div class="af-brand-wrap">{% include 'partials/brand_mark.html' %}</div>
+        </a>
+
+        <div class="hidden xl:flex items-center gap-2.5 pl-6 border-l border-af-border font-mono text-[10px] uppercase tracking-[0.2em] text-af-muted">
+          <span class="w-2 h-2 rounded-full bg-af-pink border border-af-plum inline-block"></span>
+          <span>Creative Photography Studio Platform</span>
+        </div>
+      </div>
+
+      <!-- Navigation & Account Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Light / Dark Mode Switcher -->
+        <button type="button" data-theme-toggle aria-pressed="false" title="Switch theme" class="af-btn-secondary px-2.5 sm:px-3 py-2 rounded-md font-mono text-[10px] uppercase tracking-wider font-semibold">
+          <i data-lucide="moon" class="w-3.5 h-3.5 theme-icon-moon"></i>
+          <i data-lucide="sun" class="w-3.5 h-3.5 theme-icon-sun hidden"></i>
+          <span class="theme-label hidden sm:inline">Dark</span>
+        </button>
+
         {% if user.is_authenticated %}
-          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-md">
-            <i data-lucide="user" class="w-3.5 h-3.5 text-zinc-400"></i>
-            <span class="text-xs text-zinc-300 font-medium">{{ user.name|default:user.email }}</span>
-            <span class="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded {% if user.is_admin %}bg-emerald-950 text-emerald-400 border border-emerald-800{% else %}bg-zinc-800 text-zinc-400 border border-zinc-700{% endif %}">
+          <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 bg-af-porcelain border border-af-border-strong rounded-md font-mono text-[11px]">
+            <span class="font-semibold text-af-ink truncate max-w-[180px]">{{ user.name|default:user.email }}</span>
+            <span class="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-sm font-bold {% if user.is_admin %}bg-af-selected text-af-lilac-ink border border-af-lilac-ink/40{% else %}bg-af-blush text-af-plum-hover border border-af-plum/40{% endif %}">
               {{ user.get_role_display }}
             </span>
           </div>
 
-          <a href="{% url 'dashboard' %}" class="text-xs text-zinc-300 hover:text-white px-3 py-2 rounded-md hover:bg-zinc-800 transition flex items-center gap-1.5">
-            <i data-lucide="layout-grid" class="w-4 h-4"></i>
-            <span>Dashboard</span>
+          <a href="{% url 'dashboard' %}" class="af-nav-link font-sans font-semibold text-xs px-3.5 py-2 rounded-md border transition duration-200 flex items-center gap-1.5 {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'home' %}is-active bg-af-selected border-af-lilac-ink/60 text-af-ink{% else %}bg-af-surface border-af-border-strong text-af-ink hover:bg-af-blush{% endif %}">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>Archive</span>
           </a>
+
+          {% if user.is_superuser %}
+            <a href="{% url 'crew_dashboard' %}" class="af-nav-link font-sans font-semibold text-xs px-3.5 py-2 rounded-md border transition duration-200 flex items-center gap-1.5 {% if request.resolver_match.url_name == 'crew_dashboard' %}is-active bg-af-selected border-af-lilac-ink/60 text-af-ink{% else %}bg-af-surface border-af-border-strong text-af-ink hover:bg-af-blush{% endif %}">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i>
+              <span>Crew</span>
+            </a>
+          {% endif %}
+
+          {% if user.is_admin %}
+            <a href="{% url 'event_create' %}" class="hidden sm:inline-flex font-sans font-semibold text-xs px-3.5 py-2 rounded-md transition duration-200 items-center gap-1.5 {% if request.resolver_match.url_name == 'event_create' %}af-btn-primary{% else %}af-btn-secondary{% endif %}">
+              <i data-lucide="plus" class="w-3.5 h-3.5 af-icon-spin"></i>
+              <span>New Event</span>
+            </a>
+          {% endif %}
 
           <form action="{% url 'logout' %}" method="post" class="inline">
             {% csrf_token %}
-            <button type="submit" class="text-xs text-zinc-400 hover:text-red-400 px-3 py-2 rounded-md hover:bg-zinc-900 transition flex items-center gap-1.5">
-              <i data-lucide="log-out" class="w-4 h-4"></i>
-              <span class="hidden sm:inline">Logout</span>
+            <button type="submit" class="af-btn-secondary font-sans font-medium text-xs text-af-ink hover:border-af-error px-3 py-2 rounded-md">
+              <i data-lucide="log-out" class="w-3.5 h-3.5 af-icon-slide"></i>
+              <span class="hidden sm:inline">Sign Out</span>
             </button>
           </form>
         {% else %}
-          <!-- Removed Log In button per user request -->
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-af-blush border border-af-border-strong font-mono text-[10px] uppercase tracking-[0.18em] text-af-ink font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-af-plum"></span>
+            <span>Private Studio Access</span>
+          </span>
         {% endif %}
       </div>
     </div>
+
+    <!-- Continuous Pastel Scroll Progress Bar -->
+    <div id="afScrollProgress" class="af-scroll-progress" aria-hidden="true"></div>
   </header>
 
-  <!-- Messages Banner -->
+  <!-- System Messages Banner -->
   {% if messages %}
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+    <div class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 mt-5 space-y-2.5">
       {% for message in messages %}
-        <div class="p-3.5 mb-3 rounded-lg border text-sm flex items-center justify-between {% if message.tags == 'error' %}bg-red-950/60 border-red-800 text-red-300{% elif message.tags == 'success' %}bg-emerald-950/60 border-emerald-800 text-emerald-300{% else %}bg-zinc-900 border-zinc-800 text-zinc-300{% endif %}">
-          <div class="flex items-center gap-2.5">
-            <i data-lucide="info" class="w-4 h-4"></i>
-            <span>{{ message }}</span>
+        <div class="p-3.5 rounded-md border bg-af-surface shadow-studio-sm flex items-center justify-between gap-4 {% if message.tags == 'error' %}border-af-error{% elif message.tags == 'success' %}border-af-success{% elif message.tags == 'warning' %}border-af-warning{% else %}border-af-lilac-ink{% endif %}">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-sm font-bold text-white {% if message.tags == 'error' %}bg-af-error{% elif message.tags == 'success' %}bg-af-success{% elif message.tags == 'warning' %}bg-af-warning{% else %}bg-af-plum{% endif %}">
+              {% if message.tags == 'error' %}Error{% elif message.tags == 'success' %}Saved{% elif message.tags == 'warning' %}Notice{% else %}Info{% endif %}
+            </span>
+            <span class="text-xs sm:text-sm font-sans font-medium text-af-ink">{{ message }}</span>
           </div>
-          <button onclick="this.parentElement.remove()" class="text-zinc-500 hover:text-zinc-300">
+          <button onclick="this.parentElement.remove()" class="text-af-muted hover:text-af-ink transition p-1" aria-label="Dismiss notification">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -95,43 +126,52 @@
     </div>
   {% endif %}
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Main Workspace -->
+  <main class="af-page-enter flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Footer -->
-  <footer class="border-t border-zinc-800 bg-[#121215] py-6 mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
-      <div class="flex items-center gap-2">
-        <i data-lucide="shield-check" class="w-4 h-4 text-zinc-400"></i>
-        <span>TrizenAI Photo Sharing Platform • Enterprise Security</span>
+  <!-- Selective Deep Contrast Studio Footer -->
+  <footer class="bg-af-deep text-af-on-dark border-t border-af-border-strong mt-auto">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div class="space-y-2">
+        {% include 'partials/brand_mark.html' with on_dark=True %}
+        <p class="font-display italic text-lg text-af-on-dark">
+          Let the photographs bring the emotion. <span class="text-af-lilac">Let the interface bring the order.</span>
+        </p>
       </div>
-      <div>
-        <span>Built for collaborative event photography</span>
+
+      <div class="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-af-on-dark-muted">
+        <span class="px-2.5 py-1 bg-af-deep-soft border border-af-pink/30 rounded-sm">Private R2 Storage</span>
+        <span class="px-2.5 py-1 bg-af-deep-soft border border-af-lilac/30 rounded-sm">PIN Client Galleries</span>
       </div>
     </div>
   </footer>
 
-  <!-- Custom Toast Notification -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-16 opacity-0 pointer-events-none transition-all duration-300 bg-zinc-900 border border-zinc-700 text-white text-xs font-medium px-4 py-3 rounded-lg shadow-2xl flex items-center gap-2.5">
-    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-16 scale-95 opacity-0 pointer-events-none transition-all duration-300 bg-af-surface border-2 border-af-plum text-af-ink text-xs font-sans font-semibold px-4 py-3 rounded-md shadow-studio-lg flex items-center gap-2.5 max-w-sm">
+    <span class="w-2.5 h-2.5 rounded-full bg-af-success shrink-0" id="toastDot"></span>
     <span id="toastMessage">Action completed successfully.</span>
   </div>
 
+  <script src="{% static 'js/motion.js' %}?v=20261231h"></script>
   <script>
     lucide.createIcons();
 
     function showToast(message, isError = false) {
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toastMessage');
+      const toastDot = document.getElementById('toastDot');
       if (toast && toastMsg) {
         toastMsg.innerText = message;
-        toast.className = `fixed bottom-6 right-6 z-50 transform transition-all duration-300 ${isError ? 'bg-red-950 border border-red-800 text-red-200' : 'bg-zinc-900 border border-zinc-700 text-white'} text-xs font-medium px-4 py-3 rounded-lg shadow-2xl flex items-center gap-2.5`;
-        toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
+        toast.className = `fixed bottom-6 right-6 z-50 transform transition-all duration-300 ${isError ? 'bg-af-surface border-2 border-af-error text-af-ink' : 'bg-af-surface border-2 border-af-plum text-af-ink'} text-xs font-sans font-semibold px-4 py-3 rounded-md shadow-studio-lg flex items-center gap-2.5 max-w-sm af-toast-visible`;
+        if (toastDot) {
+          toastDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${isError ? 'bg-af-error' : 'bg-af-success'}`;
+        }
         setTimeout(() => {
-          toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
-        }, 3000);
+          toast.classList.remove('af-toast-visible');
+          toast.classList.add('translate-y-16', 'scale-95', 'opacity-0', 'pointer-events-none');
+        }, 3200);
       }
     }
   </script>

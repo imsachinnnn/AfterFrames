@@ -1,6 +1,7 @@
 import io
 import os
 from PIL import Image
+from django.conf import settings
 from django.core.files.base import ContentFile
 
 
@@ -58,17 +59,30 @@ def process_and_validate_image(uploaded_file):
 
 def get_signed_media_url(photo, is_thumbnail=False, request=None):
     """
-    Returns the Cloudflare R2 object storage URL for an image.
+    Returns a signed Cloudflare R2 URL when R2 storage is active,
+    or the RBAC-protected private media serving endpoint locally.
     """
-    target_file = photo.thumbnail if (is_thumbnail and photo.thumbnail) else photo.image
-    if target_file:
-        try:
-            return target_file.url
-        except Exception:
-            pass
-    if photo.storage_location and photo.storage_location.startswith(('http://', 'https://')):
-        return photo.storage_location
+    if getattr(settings, 'USE_R2_STORAGE', False):
+        target_file = photo.thumbnail if (is_thumbnail and photo.thumbnail) else photo.image
+        if target_file:
+            try:
+                return target_file.url
+            except Exception:
+                pass
+        if photo.storage_location and photo.storage_location.startswith(('http://', 'https://')):
+            return photo.storage_location
 
     photo_type = 'thumb' if is_thumbnail else 'original'
     return f"/media/private/{photo.id}/{photo_type}/"
+
+
+def delete_photo_storage_files(photo):
+    """Deletes original and thumbnail binary objects cleanly from configured storage."""
+    try:
+        if photo.image:
+            photo.image.delete(save=False)
+        if photo.thumbnail:
+            photo.thumbnail.delete(save=False)
+    except Exception:
+        pass
 

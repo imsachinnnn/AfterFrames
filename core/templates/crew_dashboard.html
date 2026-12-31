@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block title %}Crew Registry — AFTERFRAMES{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+  <!-- Superuser Crew Registry Masthead -->
+  <section class="border-b border-af-border-strong pb-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+    <div data-reveal data-delay="0" class="lg:col-span-7 space-y-3">
+      <div class="flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.2em]">
+        <a href="{% url 'dashboard' %}" class="hover:text-af-plum-hover transition inline-flex items-center gap-1 font-semibold text-af-ink">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Archive</span>
+        </a>
+        <span class="text-af-muted">/</span>
+        <span class="px-2.5 py-0.5 rounded-sm bg-af-deep text-af-pink font-bold">Superuser Console</span>
+        <span class="text-af-lilac-ink font-bold">Crew Management Only</span>
+      </div>
+
+      <h1 data-split-reveal data-delay="40" class="leading-[0.98] tracking-[-0.02em]">
+        <span class="font-display italic font-bold text-4xl sm:text-5xl text-af-ink">Studio Crew</span>
+        <span class="font-sans font-bold text-3xl sm:text-5xl text-af-plum-hover uppercase tracking-tight block sm:inline sm:ml-2">Registry.</span>
+      </h1>
+
+      <p class="text-xs sm:text-sm text-af-body max-w-2xl leading-relaxed">
+        Provision pre-approved studio accounts, switch member roles between Photographer and Admin Lead, reset studio passwords, or suspend inactive accounts without deleting past event uploads.
+      </p>
+    </div>
+
+    <!-- Crew Telemetry Cards -->
+    <div data-cascade-grid class="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div data-reveal class="bg-af-surface border border-af-border-strong rounded-md p-3">
+        <span class="font-mono text-[9px] uppercase tracking-wider text-af-muted font-semibold block">Total</span>
+        <span class="font-sans font-bold text-xl text-af-ink" data-count-to="{{ crew_total }}" data-pad="2">{{ crew_total|stringformat:"02d" }}</span>
+      </div>
+      <div data-reveal class="bg-af-blush border border-af-border-strong rounded-md p-3">
+        <span class="font-mono text-[9px] uppercase tracking-wider text-af-plum-hover font-bold block">Active</span>
+        <span class="font-sans font-bold text-xl text-af-success" data-count-to="{{ crew_active }}" data-pad="2">{{ crew_active|stringformat:"02d" }}</span>
+      </div>
+      <div data-reveal class="bg-af-selected border border-af-lilac-ink/45 rounded-md p-3">
+        <span class="font-mono text-[9px] uppercase tracking-wider text-af-lilac-ink font-bold block">Admins</span>
+        <span class="font-sans font-bold text-xl text-af-ink" data-count-to="{{ crew_admins }}" data-pad="2">{{ crew_admins|stringformat:"02d" }}</span>
+      </div>
+      <div data-reveal class="bg-af-buttercream border border-af-border-strong rounded-md p-3">
+        <span class="font-mono text-[9px] uppercase tracking-wider text-af-ink font-bold block">Suspended</span>
+        <span class="font-sans font-bold text-xl {% if crew_inactive > 0 %}text-af-error{% else %}text-af-muted{% endif %}" data-count-to="{{ crew_inactive }}" data-pad="2">{{ crew_inactive|stringformat:"02d" }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Crew Management Workspace -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+    <!-- Left: Provision New Pre-Approved Crew Member -->
+    <div data-reveal data-delay="40" class="lg:col-span-4 bg-af-buttercream border border-af-border-strong rounded-md p-5 sm:p-6 shadow-studio-sm af-corner-brackets space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b border-af-border-strong af-divider-draw">
+        <div>
+          <span class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-af-plum-hover block">Onboard Member</span>
+          <h2 class="font-display italic font-bold text-2xl text-af-ink">Provision Crew</h2>
+        </div>
+        <span class="w-9 h-9 rounded-md bg-af-surface border border-af-border-strong text-af-plum-hover flex items-center justify-center">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+        </span>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="p-3 rounded-md bg-af-blush text-af-error border border-af-error font-mono text-xs font-semibold">
+          {{ form.non_field_errors.0 }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'crew_dashboard' %}" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+          <label class="block font-sans text-xs font-semibold text-af-ink mb-1">Full / Studio Name *</label>
+          {{ form.name }}
+          {% if form.name.errors %}
+            <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.name.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block font-sans text-xs font-semibold text-af-ink mb-1">Studio Login Email *</label>
+          {{ form.email }}
+          {% if form.email.errors %}
+            <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.email.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block font-sans text-xs font-semibold text-af-ink mb-1">Studio Role *</label>
+          {{ form.role }}
+          {% if form.role.errors %}
+            <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.role.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block font-sans text-xs font-semibold text-af-ink mb-1">Initial Password *</label>
+          {{ form.password }}
+          {% if form.password.errors %}
+            <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.password.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block font-sans text-xs font-semibold text-af-ink mb-1">Confirm Password *</label>
+          {{ form.password_confirm }}
+          {% if form.password_confirm.errors %}
+            <p class="font-mono text-[11px] text-af-error font-semibold mt-1">{{ form.password_confirm.errors.0 }}</p>
+          {% endif %}
+        </div>
+
+        <button type="submit" data-magnetic class="af-btn-primary w-full py-3 px-4 rounded-md font-sans font-semibold text-xs uppercase tracking-[0.14em] mt-2">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span>Create Crew Account</span>
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-af-border-strong font-mono text-[10px] text-af-body leading-relaxed">
+        <span class="font-bold text-af-ink block uppercase tracking-wider mb-0.5">Lifecycle Note</span>
+        Suspending an account revokes sign-in immediately while keeping all past uploaded photos intact.
+      </div>
+    </div>
+
+    <!-- Right: Filterable Crew Directory -->
+    <div data-reveal data-delay="80" class="lg:col-span-8 space-y-4">
+
+      <!-- Search & Filter Toolbar -->
+      <div class="bg-af-surface border border-af-border-strong rounded-md p-4 shadow-studio-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+          <button type="button" onclick="setCrewFilter('all')" id="crew-filter-all" class="px-3 py-1.5 rounded-sm bg-af-plum text-white font-bold transition">All ({{ crew_total }})</button>
+          <button type="button" onclick="setCrewFilter('active')" id="crew-filter-active" class="px-3 py-1.5 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-selected font-semibold transition">Active ({{ crew_active }})</button>
+          <button type="button" onclick="setCrewFilter('inactive')" id="crew-filter-inactive" class="px-3 py-1.5 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-blush font-semibold transition">Suspended ({{ crew_inactive }})</button>
+          <button type="button" onclick="setCrewFilter('admin')" id="crew-filter-admin" class="px-3 py-1.5 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-selected font-semibold transition">Admins ({{ crew_admins }})</button>
+          <button type="button" onclick="setCrewFilter('member')" id="crew-filter-member" class="px-3 py-1.5 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-blush font-semibold transition">Team ({{ crew_photographers }})</button>
+        </div>
+
+        <div class="relative flex-1 min-w-[200px] xl:max-w-xs">
+          <input type="text" id="crewSearchInput" oninput="applyCrewFilters()" placeholder="Search name or email..." class="w-full pl-8 pr-3 py-2 rounded-md bg-af-surface border border-af-border-strong text-xs font-sans text-af-ink placeholder-af-muted focus:outline-none focus:border-af-plum">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-af-muted absolute left-2.5 top-2.5 pointer-events-none"></i>
+        </div>
+      </div>
+
+      <!-- Roster List -->
+      <div id="crewRosterList" data-cascade-grid class="space-y-3">
+        {% for member in crew_members %}
+          <article
+            data-reveal
+            data-crew-row
+            data-status="{% if member.is_active %}active{% else %}inactive{% endif %}"
+            data-role="{% if member.is_admin %}admin{% else %}member{% endif %}"
+            data-search="{{ member.name }} {{ member.email }} {{ member.get_role_display }}"
+            class="af-collection-card af-corner-brackets bg-af-surface border rounded-md p-4 sm:p-5 shadow-studio-sm transition-opacity {% if not member.is_active %}border-af-error/45 opacity-80 bg-af-porcelain{% else %}border-af-border-strong{% endif %}">
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+              <!-- Identity & Badges -->
+              <div class="flex items-start gap-3.5 min-w-0">
+                <div class="w-11 h-11 rounded-md shrink-0 flex items-center justify-center font-display italic font-bold text-lg border {% if member.is_superuser %}bg-af-deep text-af-pink border-af-deep{% elif member.is_admin %}bg-af-selected text-af-lilac-ink border-af-lilac-ink/45{% else %}bg-af-blush text-af-plum-hover border-af-border-strong{% endif %}">
+                  {{ member.name|default:member.email|slice:":1"|upper }}
+                </div>
+
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-sans font-bold text-sm sm:text-base text-af-ink truncate">
+                      {{ member.name|default:member.email }}
+                    </h3>
+                    {% if member == user %}
+                      <span class="px-1.5 py-0.5 rounded-sm bg-af-deep text-af-on-dark font-mono text-[9px] font-bold uppercase">You</span>
+                    {% endif %}
+                    {% if member.is_superuser %}
+                      <span class="px-2 py-0.5 rounded-sm bg-af-deep text-af-pink font-mono text-[9px] font-bold uppercase">Superuser</span>
+                    {% endif %}
+                    <span class="px-2 py-0.5 rounded-sm font-mono text-[9px] font-bold uppercase {% if member.is_admin %}bg-af-selected text-af-lilac-ink border border-af-lilac-ink/40{% else %}bg-af-blush text-af-plum-hover border border-af-border-strong{% endif %}">
+                      {{ member.get_role_display }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-sm font-mono text-[9px] font-bold uppercase {% if member.is_active %}bg-af-success text-white{% else %}bg-af-error text-white{% endif %}">
+                      {% if member.is_active %}Active{% else %}Suspended{% endif %}
+                    </span>
+                  </div>
+
+                  <p class="font-mono text-xs text-af-body truncate">{{ member.email }}</p>
+
+                  <div class="flex flex-wrap items-center gap-3 font-mono text-[10px] text-af-muted pt-0.5">
+                    <span>{{ member.assigned_count }} Event{{ member.assigned_count|pluralize }}</span>
+                    <span>·</span>
+                    <span>{{ member.upload_count }} Photo{{ member.upload_count|pluralize }} Uploaded</span>
+                    <span>·</span>
+                    <span>Joined {{ member.created_at|date:"M d, Y" }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Crew Actions -->
+              <div class="flex flex-wrap items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-af-border">
+
+                {% if not member.is_superuser %}
+                  <form action="{% url 'crew_update_role' pk=member.id %}" method="post" class="inline-flex items-center">
+                    {% csrf_token %}
+                    {% if member.is_admin %}
+                      <input type="hidden" name="role" value="TEAM_MEMBER">
+                      <button type="submit" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-mono text-[10px] font-semibold uppercase" title="Switch to Team Member role">
+                        Make Team
+                      </button>
+                    {% else %}
+                      <input type="hidden" name="role" value="ADMIN">
+                      <button type="submit" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-mono text-[10px] font-semibold uppercase" title="Promote to Admin / Lead role">
+                        Make Admin
+                      </button>
+                    {% endif %}
+                  </form>
+                {% endif %}
+
+                <button type="button" onclick="openResetPasswordModal('{{ member.id }}', '{{ member.name|default:member.email|escapejs }}')" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-mono text-[10px] font-semibold uppercase">
+                  <i data-lucide="key-round" class="w-3 h-3"></i>
+                  <span>Reset Password</span>
+                </button>
+
+                {% if member != user %}
+                  <form action="{% url 'crew_toggle_active' pk=member.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    {% if member.is_active %}
+                      <button type="button" onclick="confirmCrewToggle(this.form, '{{ member.name|default:member.email|escapejs }}', true)" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-mono text-[10px] font-semibold uppercase text-af-error hover:border-af-error">
+                        Suspend
+                      </button>
+                    {% else %}
+                      <button type="button" onclick="confirmCrewToggle(this.form, '{{ member.name|default:member.email|escapejs }}', false)" class="af-btn-primary px-2.5 py-1.5 rounded-md font-mono text-[10px] font-semibold uppercase">
+                        Activate
+                      </button>
+                    {% endif %}
+                  </form>
+                {% endif %}
+
+                {% if not member.is_superuser and member != user %}
+                  <form action="{% url 'crew_delete' pk=member.id %}" method="post" class="inline">
+                    {% csrf_token %}
+                    <button type="button" onclick="confirmCrewDelete(this.form, '{{ member.name|default:member.email|escapejs }}', {{ member.upload_count }})" class="af-btn-secondary p-1.5 rounded-md text-af-error hover:border-af-error" title="Permanently Delete Crew Account">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </form>
+                {% endif %}
+
+              </div>
+
+            </div>
+          </article>
+        {% empty %}
+          <div class="bg-af-surface border border-af-border-strong rounded-md p-10 text-center font-mono text-xs text-af-muted">
+            No crew accounts provisioned yet.
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </section>
+
+</div>
+
+<!-- Reset Crew Password Modal -->
+<div id="resetPasswordModal" class="af-modal-backdrop fixed inset-0 z-50 bg-af-deep/85 hidden flex items-center justify-center p-4" onclick="if(event.target===this)closeResetPasswordModal()">
+  <div class="af-modal-panel bg-af-surface text-af-ink border-2 border-af-plum rounded-md shadow-studio-lg max-w-md w-full p-6 space-y-5">
+    <div class="flex items-center justify-between pb-3 border-b border-af-border">
+      <div>
+        <span class="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-af-plum-hover block">Credential Reset</span>
+        <h3 id="resetModalTitle" class="font-display italic font-bold text-2xl text-af-ink">Set New Password</h3>
+      </div>
+      <button type="button" onclick="closeResetPasswordModal()" class="p-1.5 rounded-md bg-af-porcelain border border-af-border-strong text-af-ink hover:bg-af-blush transition" aria-label="Close modal">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <form id="resetPasswordForm" method="post" action="" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block font-sans text-xs font-semibold text-af-ink mb-1">New Password (min 8 chars)</label>
+        <input type="password" name="new_password" required minlength="8" autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink font-sans text-sm focus:outline-none focus:border-af-plum">
+      </div>
+      <div>
+        <label class="block font-sans text-xs font-semibold text-af-ink mb-1">Confirm New Password</label>
+        <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink font-sans text-sm focus:outline-none focus:border-af-plum">
+      </div>
+      <div class="pt-3 border-t border-af-border flex items-center justify-end gap-3">
+        <button type="button" onclick="closeResetPasswordModal()" class="af-btn-secondary px-4 py-2 rounded-md font-sans font-semibold text-xs">Cancel</button>
+        <button type="submit" class="af-btn-primary px-5 py-2 rounded-md font-sans font-semibold text-xs uppercase tracking-wider">Update Password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Suspend / Reactivate Confirmation Modal -->
+<div id="crewConfirmModal" class="af-modal-backdrop fixed inset-0 z-50 bg-af-deep/85 hidden flex items-center justify-center p-4" onclick="if(event.target===this)closeCrewConfirmModal()">
+  <div class="af-modal-panel bg-af-surface text-af-ink border-2 border-af-plum rounded-md shadow-studio-lg max-w-sm w-full p-6 space-y-4">
+    <div class="flex items-center justify-between border-b border-af-border pb-3">
+      <span id="crewConfirmTag" class="font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-sm">Confirm</span>
+      <i data-lucide="shield-alert" class="w-4 h-4 text-af-plum-hover"></i>
+    </div>
+    <div>
+      <h3 id="crewConfirmTitle" class="font-sans font-bold text-lg text-af-ink">Update Crew Status</h3>
+      <p id="crewConfirmMessage" class="text-xs text-af-body mt-1.5 leading-relaxed"></p>
+    </div>
+    <div class="flex items-center gap-3 pt-2">
+      <button type="button" onclick="closeCrewConfirmModal()" class="af-btn-secondary w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold">Cancel</button>
+      <button type="button" id="crewConfirmBtn" class="af-btn-danger w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold">Confirm</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let activeCrewFilter = 'all';
+  let pendingCrewForm = null;
+
+  function applyCrewFilters() {
+    const q = (document.getElementById('crewSearchInput')?.value || '').toLowerCase().trim();
+    document.querySelectorAll('[data-crew-row]').forEach((row) => {
+      const status = row.getAttribute('data-status');
+      const role = row.getAttribute('data-role');
+      const text = (row.getAttribute('data-search') || '').toLowerCase();
+
+      const matchFilter =
+        activeCrewFilter === 'all' ||
+        (activeCrewFilter === 'active' && status === 'active') ||
+        (activeCrewFilter === 'inactive' && status === 'inactive') ||
+        (activeCrewFilter === 'admin' && role === 'admin') ||
+        (activeCrewFilter === 'member' && role === 'member');
+      const matchQuery = !q || text.includes(q);
+      row.classList.toggle('hidden', !(matchFilter && matchQuery));
+    });
+  }
+
+  function setCrewFilter(mode) {
+    activeCrewFilter = mode;
+    ['all', 'active', 'inactive', 'admin', 'member'].forEach((k) => {
+      const btn = document.getElementById(`crew-filter-${k}`);
+      if (!btn) return;
+      btn.className = k === mode
+        ? 'px-3 py-1.5 rounded-sm bg-af-plum text-white font-bold transition'
+        : 'px-3 py-1.5 rounded-sm bg-af-surface text-af-ink border border-af-border-strong hover:bg-af-selected font-semibold transition';
+    });
+    applyCrewFilters();
+  }
+
+  function openResetPasswordModal(memberId, memberName) {
+    const modal = document.getElementById('resetPasswordModal');
+    const form = document.getElementById('resetPasswordForm');
+    const title = document.getElementById('resetModalTitle');
+    if (form) form.action = `/crew/${memberId}/reset-password/`;
+    if (title) title.textContent = `Reset Password — ${memberName}`;
+    if (modal) afOpenModal(modal);
+  }
+
+  function closeResetPasswordModal() {
+    afCloseModal(document.getElementById('resetPasswordModal'));
+  }
+
+  function confirmCrewToggle(formEl, memberName, isSuspending) {
+    pendingCrewForm = formEl;
+    const modal = document.getElementById('crewConfirmModal');
+    const tag = document.getElementById('crewConfirmTag');
+    const title = document.getElementById('crewConfirmTitle');
+    const msg = document.getElementById('crewConfirmMessage');
+    const btn = document.getElementById('crewConfirmBtn');
+
+    if (isSuspending) {
+      tag.className = 'font-mono text-[10px] font-bold uppercase tracking-widest bg-af-blush text-af-error border border-af-error px-2 py-0.5 rounded-sm';
+      tag.textContent = 'Suspend Access';
+      title.textContent = `Suspend ${memberName}?`;
+      msg.textContent = `${memberName} will no longer be able to log in, while all photographs they previously uploaded remain preserved.`;
+      btn.className = 'af-btn-danger w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold';
+      btn.textContent = 'Suspend Account';
+    } else {
+      tag.className = 'font-mono text-[10px] font-bold uppercase tracking-widest bg-af-selected text-af-lilac-ink border border-af-lilac-ink/45 px-2 py-0.5 rounded-sm';
+      tag.textContent = 'Restore Access';
+      title.textContent = `Activate ${memberName}?`;
+      msg.textContent = `${memberName} will be able to sign in again and access their assigned studio events.`;
+      btn.className = 'af-btn-primary w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold';
+      btn.textContent = 'Activate Account';
+    }
+    afOpenModal(modal);
+  }
+
+  function confirmCrewDelete(formEl, memberName, uploadCount) {
+    pendingCrewForm = formEl;
+    const modal = document.getElementById('crewConfirmModal');
+    const tag = document.getElementById('crewConfirmTag');
+    const title = document.getElementById('crewConfirmTitle');
+    const msg = document.getElementById('crewConfirmMessage');
+    const btn = document.getElementById('crewConfirmBtn');
+
+    tag.className = 'font-mono text-[10px] font-bold uppercase tracking-widest bg-af-blush text-af-error border border-af-error px-2 py-0.5 rounded-sm';
+    tag.textContent = 'Permanent Delete';
+    title.textContent = `Delete ${memberName}?`;
+    msg.textContent = uploadCount > 0
+      ? `This will permanently delete ${memberName}'s account and cascade-remove their ${uploadCount} uploaded photograph(s) from studio storage. Use Suspend if you want to keep uploaded photos.`
+      : `This will permanently delete ${memberName}'s pre-provisioned studio account. This cannot be undone.`;
+    btn.className = 'af-btn-danger w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold';
+    btn.textContent = 'Delete Permanently';
+    afOpenModal(modal);
+  }
+
+  function closeCrewConfirmModal() {
+    afCloseModal(document.getElementById('crewConfirmModal'));
+    pendingCrewForm = null;
+  }
+
+  document.getElementById('crewConfirmBtn')?.addEventListener('click', () => {
+    if (pendingCrewForm) pendingCrewForm.submit();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const rp = document.getElementById('resetPasswordModal');
+      const cc = document.getElementById('crewConfirmModal');
+      if (rp && !rp.classList.contains('hidden')) closeResetPasswordModal();
+      if (cc && !cc.classList.contains('hidden')) closeCrewConfirmModal();
+    }
+  });
+</script>
+{% endblock %}

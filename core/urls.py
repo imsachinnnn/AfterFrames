@@ -6,14 +6,22 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
 
-    # Dashboard & Event Views
+    # Studio Dashboard Views
     path('', views.dashboard_view, name='home'),
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('events/create/', views.event_create_view, name='event_create'),
     path('events/<uuid:pk>/', views.event_detail_view, name='event_detail'),
+    path('events/<uuid:pk>/delete/', views.event_delete_view, name='event_delete'),
     path('events/<uuid:pk>/members/add/', views.event_member_add_view, name='event_member_add'),
     path('events/<uuid:pk>/members/remove/', views.event_member_remove_view, name='event_member_remove'),
     path('events/<uuid:pk>/gallery/publish/', views.gallery_publish_view, name='gallery_publish'),
+
+    # Superuser Crew Management Console
+    path('crew/', views.crew_dashboard_view, name='crew_dashboard'),
+    path('crew/<uuid:pk>/toggle-active/', views.crew_toggle_active_view, name='crew_toggle_active'),
+    path('crew/<uuid:pk>/role/', views.crew_update_role_view, name='crew_update_role'),
+    path('crew/<uuid:pk>/reset-password/', views.crew_reset_password_view, name='crew_reset_password'),
+    path('crew/<uuid:pk>/delete/', views.crew_delete_view, name='crew_delete'),
 
     # Public Customer Gallery
     path('gallery/<slug:slug>/', views.public_gallery_view, name='public_gallery'),

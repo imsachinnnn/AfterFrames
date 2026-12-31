@@ -23,6 +23,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -110,35 +111,57 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Cloudflare R2 Object Storage Configuration (Exclusive Storage Backend)
-AWS_ACCESS_KEY_ID = os.getenv('R2_ACCESS_KEY_ID') or os.getenv('AWS_ACCESS_KEY_ID', 'dummy_r2_key')
-AWS_SECRET_ACCESS_KEY = os.getenv('R2_SECRET_ACCESS_KEY') or os.getenv('AWS_SECRET_ACCESS_KEY', 'dummy_r2_secret')
-AWS_STORAGE_BUCKET_NAME = os.getenv('R2_BUCKET_NAME') or os.getenv('AWS_STORAGE_BUCKET_NAME', 'trizen-r2-bucket')
+# Cloudflare R2 Object Storage Configuration
+r2_account_id = os.getenv('R2_ACCOUNT_ID', '')
+r2_bucket = os.getenv('R2_BUCKET_NAME') or os.getenv('AWS_STORAGE_BUCKET_NAME', '')
+r2_access_key = os.getenv('R2_ACCESS_KEY_ID') or os.getenv('AWS_ACCESS_KEY_ID', '')
+has_valid_r2 = bool(
+    r2_bucket
+    and r2_bucket != 'your_r2_bucket_name'
+    and r2_account_id
+    and r2_account_id != 'your_r2_account_id'
+    and r2_access_key
+    and r2_access_key not in ('your_r2_access_key_id', 'dummy_r2_key')
+)
+USE_R2_STORAGE = os.getenv('USE_R2_STORAGE', 'True' if has_valid_r2 else 'False').lower() in ('true', '1', 't')
 
-r2_account_id = os.getenv('R2_ACCOUNT_ID')
-if r2_account_id:
-    AWS_S3_ENDPOINT_URL = f"https://{r2_account_id}.r2.cloudflarestorage.com"
+if USE_R2_STORAGE:
+    AWS_ACCESS_KEY_ID = r2_access_key or 'dummy_r2_key'
+    AWS_SECRET_ACCESS_KEY = os.getenv('R2_SECRET_ACCESS_KEY') or os.getenv('AWS_SECRET_ACCESS_KEY', 'dummy_r2_secret')
+    AWS_STORAGE_BUCKET_NAME = r2_bucket or 'trizen-r2-bucket'
+
+    if r2_account_id and r2_account_id != 'your_r2_account_id':
+        AWS_S3_ENDPOINT_URL = f"https://{r2_account_id}.r2.cloudflarestorage.com"
+    else:
+        AWS_S3_ENDPOINT_URL = os.getenv('R2_ENDPOINT_URL') or os.getenv('AWS_S3_ENDPOINT_URL', 'https://r2.cloudflarestorage.com')
+
+    AWS_S3_REGION_NAME = os.getenv('R2_REGION_NAME', 'auto')
+    AWS_DEFAULT_ACL = None
+    AWS_QUERYSTRING_AUTH = True  # Enable presigned temporary URLs
+    AWS_QUERYSTRING_EXPIRE = 900  # 15 minute temporary URL expiry
+    AWS_S3_SIGNATURE_VERSION = 's3v4'
+
+    r2_public_domain = os.getenv('R2_PUBLIC_DOMAIN')
+    if r2_public_domain:
+        AWS_S3_CUSTOM_DOMAIN = r2_public_domain.replace('https://', '').replace('http://', '').rstrip('/')
+
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        },
+    }
 else:
-    AWS_S3_ENDPOINT_URL = os.getenv('R2_ENDPOINT_URL') or os.getenv('AWS_S3_ENDPOINT_URL', 'https://r2.cloudflarestorage.com')
-
-AWS_S3_REGION_NAME = os.getenv('R2_REGION_NAME', 'auto')
-AWS_DEFAULT_ACL = None
-AWS_QUERYSTRING_AUTH = True  # Enable presigned temporary URLs
-AWS_QUERYSTRING_EXPIRE = 900  # 15 minute temporary URL expiry
-AWS_S3_SIGNATURE_VERSION = 's3v4'
-
-r2_public_domain = os.getenv('R2_PUBLIC_DOMAIN')
-if r2_public_domain:
-    AWS_S3_CUSTOM_DOMAIN = r2_public_domain.replace('https://', '').replace('http://', '').rstrip('/')
-
-STORAGES = {
-    "default": {
-        "BACKEND": "storages.backends.s3.S3Storage",
-    },
-    "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
-    },
-}
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        },
+    }
 
 
 # Authentication URLs

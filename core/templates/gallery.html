@@ -1,71 +1,176 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ gallery.title }} - Photo Gallery</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="/static/css/main.css">
+  <title>{{ gallery.title }} — AFTERFRAMES Exhibition</title>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-    }
+    (function () {
+      try {
+        if (localStorage.getItem('af_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
   </script>
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}?v=20261231h">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=20261231h">
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col antialiased selection:bg-zinc-800 selection:text-white">
+<body class="bg-af-porcelain text-af-ink min-h-screen flex flex-col antialiased selection:bg-af-selected selection:text-af-ink">
+
+  <!-- Deep Plum Aperture Curtain -->
+  <div id="afPageCurtain" class="af-page-curtain" aria-hidden="true">
+    <div class="af-curtain-panel af-curtain-panel--top"></div>
+    <div class="af-curtain-panel af-curtain-panel--bottom"></div>
+    <div class="af-curtain-mark">
+      {% include 'partials/brand_mark.html' with on_dark=True %}
+    </div>
+  </div>
+
+  <!-- Subtle Pastel Studio Accent Line -->
+  <div class="w-full h-[3px] flex shrink-0 af-stripe-bar">
+    <div class="w-1/2 bg-af-pink"></div>
+    <div class="w-1/4 bg-af-lilac"></div>
+    <div class="w-1/4 bg-af-buttercream"></div>
+  </div>
 
   {% if is_expired %}
-    <!-- Expired Gallery Notice Screen -->
-    <div class="flex-1 flex items-center justify-center p-4">
-      <div class="max-w-sm w-full bg-[#18181b] border border-zinc-800 rounded-2xl p-8 shadow-2xl text-center space-y-6">
-        <div class="w-12 h-12 rounded-xl bg-red-950/80 border border-red-800 flex items-center justify-center mx-auto text-red-400">
-          <i data-lucide="clock-alert" class="w-6 h-6"></i>
+    <div class="fixed top-4 right-4 z-40">
+      <button type="button" data-theme-toggle aria-pressed="false" title="Switch theme" class="af-btn-secondary px-3 py-2 rounded-md font-mono text-[10px] uppercase tracking-wider font-semibold shadow-studio-sm">
+        <i data-lucide="moon" class="w-3.5 h-3.5 theme-icon-moon"></i>
+        <i data-lucide="sun" class="w-3.5 h-3.5 theme-icon-sun hidden"></i>
+        <span class="theme-label">Dark</span>
+      </button>
+    </div>
+    <!-- Expired Exhibition Notice -->
+    <main class="af-page-enter flex-1 flex items-center justify-center p-4 sm:p-8">
+      <div class="max-w-md w-full bg-af-surface text-af-ink border border-af-border-strong rounded-md shadow-studio p-7 sm:p-9 space-y-6">
+        <div class="flex items-center justify-between border-b border-af-border pb-4">
+          {% include 'partials/brand_mark.html' %}
+          <span class="px-2.5 py-1 rounded-sm bg-af-error text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+            Expired
+          </span>
         </div>
+
         <div class="space-y-2">
-          <h1 class="text-xl font-bold text-white tracking-tight">{{ gallery.title }}</h1>
-          <p class="text-xs text-red-400 font-medium">Gallery Access Link Expired</p>
-          <p class="text-xs text-zinc-400">This client gallery expired on {{ gallery.expires_at }} and is no longer publicly accessible. Please contact your event photography team for access.</p>
+          <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-af-error font-bold">
+            Exhibition Access Closed
+          </p>
+          <h1 class="font-display italic font-bold text-3xl text-af-ink leading-tight">
+            {{ gallery.title }}
+          </h1>
+          <p class="text-xs sm:text-sm text-af-body leading-relaxed pt-1">
+            This private exhibition expired on <span class="font-mono font-bold text-af-ink">{{ gallery.expires_at }}</span> and is no longer accessible. Please contact your photography studio to request a renewed release.
+          </p>
         </div>
-        <div class="pt-4 border-t border-zinc-800 text-[11px] text-zinc-500">
-          Private Client Gallery • TrizenAI Security
+
+        <div class="pt-4 border-t border-af-border flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-af-muted">
+          <span>Private Client Exhibition</span>
+          <span class="text-af-ink font-bold">AFTERFRAMES</span>
         </div>
       </div>
-    </div>
+    </main>
+
   {% elif is_locked %}
-    <!-- PIN Entry Screen for Customer -->
-    <div class="flex-1 flex items-center justify-center p-4">
-      <div id="pinContainer" class="max-w-sm w-full bg-[#18181b] border border-zinc-800 rounded-2xl p-8 shadow-2xl text-center space-y-6">
-        
-        <div class="space-y-2">
-          <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center mx-auto text-white">
-            <i data-lucide="lock" class="w-6 h-6"></i>
+    <div class="fixed top-4 right-4 z-40">
+      <button type="button" data-theme-toggle aria-pressed="false" title="Switch theme" class="af-btn-secondary px-3 py-2 rounded-md font-mono text-[10px] uppercase tracking-wider font-semibold shadow-studio-sm">
+        <i data-lucide="moon" class="w-3.5 h-3.5 theme-icon-moon"></i>
+        <i data-lucide="sun" class="w-3.5 h-3.5 theme-icon-sun hidden"></i>
+        <span class="theme-label">Dark</span>
+      </button>
+    </div>
+    <!-- Private Exhibition PIN Gatehouse -->
+    <main class="af-page-enter flex-1 flex items-center justify-center p-4 sm:p-8">
+      <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 gap-7 items-stretch">
+
+        <!-- Left Selective Deep Contrast Plum Plaque -->
+        <div class="md:col-span-6 bg-af-deep text-af-on-dark border border-af-border-strong rounded-md shadow-studio p-6 sm:p-9 flex flex-col justify-between gap-6">
+          <div class="space-y-6">
+            <div>
+              {% include 'partials/brand_mark.html' with on_dark=True %}
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <span class="inline-block px-2.5 py-1 rounded-sm bg-af-lilac text-[#302431] font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
+                Private Exhibition // Locked
+              </span>
+              <h1 data-split-reveal data-delay="60" class="font-display italic font-bold text-4xl sm:text-5xl text-af-on-dark leading-[0.98]">
+                {{ gallery.title }}
+              </h1>
+              {% if gallery.description %}
+                <p class="text-xs sm:text-sm text-af-on-dark-muted leading-relaxed pt-1">
+                  {{ gallery.description }}
+                </p>
+              {% endif %}
+            </div>
           </div>
-          <h1 class="text-xl font-bold text-white tracking-tight">{{ gallery.title }}</h1>
-          <p class="text-xs text-zinc-400">Enter the 6-digit access PIN to unlock gallery</p>
+
+          <div class="pt-4 border-t border-af-pink/25 space-y-2">
+            <p class="font-display italic text-base text-af-on-dark">
+              Let the photographs bring the emotion.
+            </p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-af-pink">
+              PIN-Protected Client Delivery
+            </p>
+          </div>
         </div>
 
-        <form id="pinForm" onsubmit="verifyPin(event)" class="space-y-4">
-          <div id="errorMessage" class="hidden p-3 bg-red-950/70 border border-red-800 rounded-md text-xs text-red-300 font-medium"></div>
-
-          <div class="flex justify-center gap-2">
-            <input type="password" id="pinInput" maxlength="6" autofocus placeholder="••••••" autocomplete="off" class="w-full text-center px-4 py-3 bg-zinc-900 border border-zinc-700 rounded-xl text-white text-xl font-mono tracking-[0.5em] focus:outline-none focus:border-white transition">
+        <!-- Right Soft Porcelain PIN Entry Card -->
+        <div id="pinContainer" class="md:col-span-6 bg-af-surface text-af-ink border border-af-border-strong rounded-md shadow-studio p-6 sm:p-9 flex flex-col justify-between gap-6">
+          <div class="flex items-center justify-between border-b border-af-border pb-4">
+            <div>
+              <span class="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-af-plum-hover block">Access Verification</span>
+              <h2 class="font-sans font-bold text-2xl text-af-ink tracking-tight">Unlock Gallery</h2>
+            </div>
+            <div class="w-10 h-10 rounded-md bg-af-blush border border-af-border-strong text-af-plum-hover flex items-center justify-center">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </div>
           </div>
 
-          <button type="submit" id="submitBtn" class="w-full py-3 px-4 bg-white text-zinc-950 font-bold text-xs rounded-xl hover:bg-zinc-200 transition shadow flex items-center justify-center gap-2">
-            <i data-lucide="unlock" class="w-4 h-4"></i>
-            <span>Unlock Gallery</span>
-          </button>
-        </form>
+          <form id="pinForm" onsubmit="verifyPin(event)" class="space-y-5">
+            <p class="font-sans text-xs sm:text-sm text-af-body font-medium">
+              Enter the 6-digit access PIN to unlock gallery
+            </p>
 
-        <div class="pt-4 border-t border-zinc-800 text-[11px] text-zinc-500">
-          Private Client Gallery • TrizenAI Security
+            <div id="errorMessage" class="hidden p-3 rounded-md bg-af-blush text-af-error border border-af-error font-mono text-xs font-semibold"></div>
+
+            <div class="space-y-3">
+              <input type="password" id="pinInput" maxlength="6" autofocus placeholder="••••••" autocomplete="off" oninput="syncPinDots(this.value)" class="w-full text-center px-4 py-3.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink text-2xl font-mono font-bold tracking-[0.5em] placeholder-af-muted focus:outline-none focus:border-af-plum transition">
+              <div id="pinDots" class="flex items-center justify-center gap-2.5 pt-1" aria-hidden="true">
+                <span class="af-pin-dot"></span>
+                <span class="af-pin-dot"></span>
+                <span class="af-pin-dot"></span>
+                <span class="af-pin-dot"></span>
+                <span class="af-pin-dot"></span>
+                <span class="af-pin-dot"></span>
+              </div>
+            </div>
+
+            <button type="submit" id="submitBtn" data-magnetic class="af-btn-primary w-full py-3.5 px-5 rounded-md font-sans font-semibold text-xs uppercase tracking-[0.18em]">
+              <i data-lucide="unlock" class="w-4 h-4"></i>
+              <span>Unlock Exhibition</span>
+            </button>
+          </form>
+
+          <div class="pt-3 border-t border-af-border flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-af-muted">
+            <span>Encrypted Client Access</span>
+            <span class="text-af-ink font-bold">AFTERFRAMES</span>
+          </div>
         </div>
 
       </div>
-    </div>
+    </main>
 
     <script>
+      function syncPinDots(val) {
+        const len = (val || '').length;
+        document.querySelectorAll('#pinDots .af-pin-dot').forEach((dot, idx) => {
+          dot.classList.toggle('is-filled', idx < len);
+        });
+      }
+
       async function verifyPin(e) {
         e.preventDefault();
         const pin = document.getElementById('pinInput').value.trim();
@@ -88,14 +193,17 @@
           const data = await res.json();
 
           if (res.ok && data.success) {
-            location.reload();
+            const curtainEl = document.getElementById('afPageCurtain');
+            if (curtainEl) curtainEl.classList.add('is-active');
+            setTimeout(() => location.reload(), 200);
           } else {
             errDiv.innerText = data.error || 'Incorrect PIN. Access denied.';
             errDiv.classList.remove('hidden');
             container.classList.remove('animate-shake');
-            void container.offsetWidth; // Trigger reflow for animation restart
+            void container.offsetWidth;
             container.classList.add('animate-shake');
             document.getElementById('pinInput').value = '';
+            syncPinDots('');
           }
         } catch (err) {
           errDiv.innerText = 'Network error. Please try again.';
@@ -103,70 +211,158 @@
         }
       }
     </script>
-  {% else %}
-    <!-- Unlocked Customer Photography Gallery -->
-    <header class="border-b border-zinc-800 bg-[#121215] sticky top-0 z-40">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center text-white">
-            <i data-lucide="camera" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h1 class="text-sm font-bold text-white tracking-tight leading-none">{{ gallery.title }}</h1>
-            <span class="text-[10px] text-zinc-400 font-mono">{{ total_photos }} Photographs</span>
-          </div>
-        </div>
 
-        <div class="flex items-center gap-3">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">
-            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-            Unlocked
+  {% else %}
+    <!-- Unlocked Private Photography Exhibition -->
+    <header id="siteHeader" class="af-header border-b border-af-border bg-af-surface sticky top-0 z-40">
+      <div class="af-header-inner max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+        <div class="af-brand-wrap">{% include 'partials/brand_mark.html' %}</div>
+
+        <div class="flex items-center gap-2 sm:gap-3 font-mono text-[10px]">
+          <button type="button" data-theme-toggle aria-pressed="false" title="Switch theme" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-semibold uppercase tracking-wider">
+            <i data-lucide="moon" class="w-3.5 h-3.5 theme-icon-moon"></i>
+            <i data-lucide="sun" class="w-3.5 h-3.5 theme-icon-sun hidden"></i>
+            <span class="theme-label hidden sm:inline">Dark</span>
+          </button>
+          <button type="button" onclick="toggleShortlistFilter()" id="shortlistFilterBtn" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-semibold uppercase tracking-wider">
+            <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+            <span>Favorites (<span id="shortlistCount">0</span>)</span>
+          </button>
+          <span class="hidden sm:inline-block px-2.5 py-1.5 rounded-sm bg-af-blush border border-af-border-strong text-af-ink font-bold uppercase tracking-widest">
+            {{ total_photos|stringformat:"03d" }} Plates
           </span>
         </div>
       </div>
+      <div id="afScrollProgress" class="af-scroll-progress" aria-hidden="true"></div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 flex-1">
-      
-      {% if gallery.description %}
-        <div class="p-4 bg-[#18181b] border border-zinc-800 rounded-xl text-xs text-zinc-300 max-w-2xl leading-relaxed">
-          {{ gallery.description }}
-        </div>
-      {% endif %}
+    <main class="af-page-enter max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14 space-y-12 flex-1">
 
-      <!-- Photography Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {% for item in photos_data %}
-          <div onclick="openLightbox('{{ item.original_url }}', '{{ item.photo.filename }}')" class="group bg-[#18181b] border border-zinc-800 rounded-xl overflow-hidden aspect-square hover:border-zinc-500 transition cursor-pointer relative">
-            <img src="{{ item.thumb_url }}" alt="{{ item.photo.filename }}" loading="lazy" class="w-full h-full object-cover transition transform duration-300 group-hover:scale-105">
-            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition p-3 flex items-end justify-between">
-              <span class="text-xs font-medium text-white truncate">{{ item.photo.filename }}</span>
-              <a href="{{ item.original_url }}" download="{{ item.photo.filename }}" onclick="event.stopPropagation()" class="p-1.5 bg-white/20 hover:bg-white/40 text-white rounded transition" title="Download High-Res">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              </a>
-            </div>
+      <!-- Exhibition Title Spread -->
+      <section class="border-b border-af-border-strong pb-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <div data-reveal data-delay="0" class="lg:col-span-8 space-y-3">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-[0.26em] text-af-plum-hover">
+            Private Exhibition // {{ total_photos|stringformat:"02d" }} Curated Photographs
           </div>
+          <h1 data-split-reveal data-delay="40" class="font-display italic font-bold text-4xl sm:text-6xl lg:text-7xl text-af-ink leading-[0.94] tracking-tight">
+            {{ gallery.title }}
+          </h1>
+        </div>
+
+        <div data-reveal data-delay="80" class="af-corner-brackets lg:col-span-4 bg-af-surface border border-af-border-strong rounded-md p-5 shadow-studio-sm space-y-2">
+          <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+            <span class="text-af-plum-hover font-bold">{% if gallery.description %}Curator Note{% else %}Exhibition Guide{% endif %}</span>
+            <span class="text-af-muted font-semibold">High-Res Enabled</span>
+          </div>
+          <p class="text-xs sm:text-sm text-af-body leading-relaxed">
+            {% if gallery.description %}
+              {{ gallery.description }}
+            {% else %}
+              Click any photograph to enter full-screen viewing, mark favorites, or download high-resolution originals.
+            {% endif %}
+          </p>
+        </div>
+      </section>
+
+      <!-- Responsive Photography-Led Exhibition Grid -->
+      <section id="galleryGrid" data-cascade-grid class="grid grid-cols-1 md:grid-cols-12 gap-x-7 gap-y-10 items-start">
+        {% for item in photos_data %}
+          {% cycle 'md:col-span-8' 'md:col-span-4' 'md:col-span-5' 'md:col-span-7' 'md:col-span-4' 'md:col-span-4' 'md:col-span-4' as plate_span silent %}
+          <figure
+            data-reveal="image"
+            data-photo-id="{{ item.photo.id }}"
+            data-index="{{ forloop.counter0 }}"
+            data-plate="{{ forloop.counter|stringformat:'03d' }}"
+            data-original-url="{{ item.original_url }}"
+            data-filename="{{ item.photo.filename }}"
+            data-resolution="{{ item.photo.width }}×{{ item.photo.height }}"
+            class="gallery-plate af-corner-brackets {{ plate_span }} group flex flex-col">
+
+            <!-- Unobstructed Photograph on Studio Surface Mat -->
+            <div onclick="openGalleryLightbox({{ forloop.counter0 }})" tabindex="0" onkeydown="if(event.key==='Enter')openGalleryLightbox({{ forloop.counter0 }})" class="plate-frame af-shutter-reveal relative overflow-hidden rounded-sm bg-af-surface p-2 border border-af-border-strong shadow-studio-sm cursor-pointer transition duration-200 group-hover:border-af-plum {% cycle 'aspect-[16/10]' 'aspect-[4/5]' 'aspect-[4/5]' 'aspect-[16/10]' 'aspect-square' 'aspect-[4/5]' 'aspect-square' %}">
+              <img src="{% if plate_span == 'md:col-span-8' or plate_span == 'md:col-span-7' %}{{ item.original_url }}{% else %}{{ item.thumb_url }}{% endif %}" alt="{{ item.photo.filename }}" loading="lazy" class="w-full h-full object-cover rounded-[2px] transition duration-500 group-hover:scale-[1.035]">
+            </div>
+
+            <!-- Clean Caption, Favorite Selection & Direct Download Below Photo -->
+            <figcaption class="pt-3 mt-1 border-b border-af-border-strong pb-2.5 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono text-[10px] font-bold text-af-plum-hover shrink-0">
+                  {{ forloop.counter|stringformat:"03d" }}
+                </span>
+                <span class="font-mono text-[11px] font-semibold text-af-ink truncate">
+                  {{ item.photo.filename }}
+                </span>
+                <span class="hidden sm:inline font-mono text-[10px] text-af-muted shrink-0">
+                  {{ item.photo.width }}×{{ item.photo.height }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="toggleFavorite('{{ item.photo.id }}', event)" class="fav-btn p-1.5 rounded-md bg-af-surface hover:bg-af-selected border border-af-border-strong text-af-ink transition" title="Mark as favorite">
+                  <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                </button>
+                <a href="{{ item.original_url }}" download="{{ item.photo.filename }}" onclick="event.stopPropagation()" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-sans font-semibold text-[11px]" title="Download High-Res">
+                  <i data-lucide="download" class="w-3.5 h-3.5 af-icon-lift"></i>
+                  <span>Download</span>
+                </a>
+              </div>
+            </figcaption>
+
+          </figure>
         {% empty %}
-          <div class="col-span-full py-16 text-center text-zinc-500">
-            <i data-lucide="image" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
-            <p class="text-xs">No photos published in this gallery yet.</p>
+          <div class="col-span-full py-20 bg-af-surface border border-af-border-strong rounded-md shadow-studio-sm text-center">
+            <div class="font-display italic text-3xl text-af-ink mb-2">No Photographs Published</div>
+            <p class="font-mono text-xs text-af-muted">The studio has not added selected photographs to this gallery yet.</p>
           </div>
         {% endfor %}
-      </div>
+      </section>
 
     </main>
 
-    <!-- Lightbox Modal -->
-    <div id="lightbox" class="fixed inset-0 z-50 bg-black/95 hidden flex items-center justify-center p-4">
-      <div class="max-w-5xl w-full flex flex-col items-center relative">
-        <button onclick="closeLightbox()" class="absolute -top-10 right-0 text-zinc-400 hover:text-white">
-          <i data-lucide="x" class="w-6 h-6"></i>
-        </button>
-        <img id="lightboxImg" src="" alt="" class="max-h-[85vh] w-auto object-contain rounded-lg shadow-2xl">
-        <div class="mt-4 flex items-center justify-between w-full max-w-xl text-xs text-zinc-400">
-          <span id="lightboxName" class="font-medium text-white truncate"></span>
-          <a id="lightboxDownload" href="" download="" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-zinc-950 font-semibold rounded hover:bg-zinc-200 transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+    <!-- Exhibition Footer -->
+    <footer class="bg-af-deep text-af-on-dark border-t border-af-border-strong mt-auto">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        {% include 'partials/brand_mark.html' with on_dark=True %}
+        <p class="font-display italic text-base text-af-on-dark">
+          Let the photographs bring the <span class="text-af-pink">emotion.</span>
+        </p>
+      </div>
+    </footer>
+
+    <!-- Immersive Deep Contrast Lightbox -->
+    <div id="lightbox" class="af-modal-backdrop fixed inset-0 z-50 bg-af-deep/95 hidden flex items-center justify-center p-4 sm:p-8" onclick="if(event.target===this)closeLightbox()">
+      <div class="af-modal-panel max-w-5xl w-full flex flex-col items-center relative">
+        <div class="w-full flex items-center justify-between gap-3 mb-3 font-mono text-xs">
+          <span id="lightboxPlate" class="px-2.5 py-1 rounded-sm bg-af-selected text-af-lilac-ink border border-af-lilac-ink/50 font-bold uppercase tracking-widest">PLATE 001</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="lightboxFavBtn" onclick="toggleCurrentLightboxFav()" class="px-3 py-1.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink hover:bg-af-selected font-sans font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+              <span id="lightboxFavText">Favorite</span>
+            </button>
+            <button type="button" onclick="stepGalleryLightbox(-1)" class="af-btn-secondary px-2.5 py-1.5 rounded-md" title="Previous plate (Left Arrow)">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="stepGalleryLightbox(1)" class="af-btn-secondary px-2.5 py-1.5 rounded-md" title="Next plate (Right Arrow)">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="closeLightbox()" class="af-btn-secondary px-3 py-1.5 rounded-md font-sans font-semibold">
+              <span>Close</span>
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-2 rounded-sm bg-af-surface border border-af-border-strong max-w-full shadow-studio-lg">
+          <img id="lightboxImg" src="" alt="" class="max-h-[73vh] w-auto object-contain mx-auto">
+        </div>
+
+        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 w-full max-w-2xl text-xs font-mono">
+          <div class="text-center sm:text-left">
+            <span id="lightboxName" class="font-bold text-af-on-dark block truncate"></span>
+            <span id="lightboxResolution" class="text-[11px] text-af-on-dark-muted"></span>
+          </div>
+          <a id="lightboxDownload" href="" download="" class="af-btn-primary px-4 py-2 rounded-md font-sans font-semibold uppercase tracking-wider shrink-0">
+            <i data-lucide="download" class="w-3.5 h-3.5 af-icon-lift"></i>
             <span>Download High-Res</span>
           </a>
         </div>
@@ -174,21 +370,160 @@
     </div>
 
     <script>
-      function openLightbox(url, name) {
-        document.getElementById('lightboxImg').src = url;
+      const GALLERY_STORAGE_KEY = 'af_favs_{{ gallery.slug }}';
+      let activeGalleryIndex = null;
+      let shortlistOnly = false;
+      let favoriteIds = new Set();
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(GALLERY_STORAGE_KEY) || '[]');
+        if (Array.isArray(saved)) favoriteIds = new Set(saved);
+      } catch (e) {}
+
+      function getGalleryPlates() {
+        return Array.from(document.querySelectorAll('.gallery-plate'));
+      }
+
+      function syncFavoritesUI() {
+        const plates = getGalleryPlates();
+        plates.forEach(plate => {
+          const id = plate.getAttribute('data-photo-id');
+          const isFav = favoriteIds.has(id);
+          const frame = plate.querySelector('.plate-frame');
+          const btn = plate.querySelector('.fav-btn');
+          if (frame) {
+            frame.classList.toggle('border-af-plum', isFav);
+            frame.classList.toggle('ring-2', isFav);
+            frame.classList.toggle('ring-af-lilac', isFav);
+          }
+          if (btn) {
+            btn.className = `fav-btn p-1.5 rounded-md border transition ${
+              isFav
+                ? 'bg-af-selected border-af-lilac-ink text-af-plum-hover af-heart-burst'
+                : 'bg-af-surface hover:bg-af-selected border-af-border-strong text-af-ink'
+            }`;
+          }
+          if (shortlistOnly) {
+            plate.classList.toggle('hidden', !isFav);
+          } else {
+            plate.classList.remove('hidden');
+          }
+        });
+
+        const countEl = document.getElementById('shortlistCount');
+        if (countEl) countEl.innerText = favoriteIds.size;
+
+        if (activeGalleryIndex !== null) {
+          const activePlate = plates[activeGalleryIndex];
+          const favBtn = document.getElementById('lightboxFavBtn');
+          const favText = document.getElementById('lightboxFavText');
+          if (activePlate && favBtn && favText) {
+            const isFav = favoriteIds.has(activePlate.getAttribute('data-photo-id'));
+            favBtn.className = `px-3 py-1.5 rounded-md border font-sans font-semibold flex items-center gap-1.5 transition ${
+              isFav
+                ? 'bg-af-selected border-af-lilac-ink text-af-ink'
+                : 'bg-af-surface border-af-border-strong text-af-ink hover:bg-af-selected'
+            }`;
+            favText.innerText = isFav ? 'Favorited' : 'Favorite';
+          }
+        }
+      }
+
+      function toggleFavorite(photoId, event) {
+        if (event) event.stopPropagation();
+        if (favoriteIds.has(photoId)) {
+          favoriteIds.delete(photoId);
+        } else {
+          favoriteIds.add(photoId);
+        }
+        try {
+          localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(Array.from(favoriteIds)));
+        } catch (e) {}
+        syncFavoritesUI();
+      }
+
+      function toggleShortlistFilter() {
+        shortlistOnly = !shortlistOnly;
+        const btn = document.getElementById('shortlistFilterBtn');
+        if (btn) {
+          btn.className = shortlistOnly
+            ? 'px-2.5 py-1.5 rounded-md bg-af-selected border border-af-lilac-ink text-af-ink font-semibold uppercase tracking-wider transition flex items-center gap-1.5'
+            : 'af-btn-secondary px-2.5 py-1.5 rounded-md font-semibold uppercase tracking-wider';
+        }
+        syncFavoritesUI();
+      }
+
+      function toggleCurrentLightboxFav() {
+        if (activeGalleryIndex === null) return;
+        const plate = getGalleryPlates()[activeGalleryIndex];
+        if (plate) toggleFavorite(plate.getAttribute('data-photo-id'));
+      }
+
+      function openGalleryLightbox(index, isStep = false, stepDirection = 1) {
+        const plates = getGalleryPlates();
+        const plate = plates[index];
+        if (!plate) return;
+        const wasOpen = activeGalleryIndex !== null;
+        activeGalleryIndex = index;
+        const url = plate.getAttribute('data-original-url');
+        const name = plate.getAttribute('data-filename');
+        const plateNum = plate.getAttribute('data-plate');
+        const res = plate.getAttribute('data-resolution');
+
+        const modalEl = document.getElementById('lightbox');
+        const imgEl = document.getElementById('lightboxImg');
+        imgEl.src = url;
         document.getElementById('lightboxName').innerText = name;
+        document.getElementById('lightboxResolution').innerText = res || '';
+        document.getElementById('lightboxPlate').innerText = `PLATE ${plateNum} / ${String(plates.length).padStart(3, '0')}`;
         const dl = document.getElementById('lightboxDownload');
         dl.href = url;
         dl.download = name;
-        document.getElementById('lightbox').classList.remove('hidden');
+
+        if (isStep || wasOpen) {
+          if (window.afStepLightboxSlide) window.afStepLightboxSlide(imgEl, stepDirection);
+        } else if (window.afOpenLightboxFlip) {
+          const sourceThumb = plate.querySelector('.plate-frame img') || plate;
+          window.afOpenLightboxFlip(modalEl, imgEl, sourceThumb);
+        } else {
+          afOpenModal(modalEl);
+        }
+        syncFavoritesUI();
+      }
+
+      function stepGalleryLightbox(delta) {
+        if (activeGalleryIndex === null) return;
+        const plates = getGalleryPlates();
+        if (!plates.length) return;
+        const nextIdx = (activeGalleryIndex + delta + plates.length) % plates.length;
+        openGalleryLightbox(nextIdx, true, delta);
       }
 
       function closeLightbox() {
-        document.getElementById('lightbox').classList.add('hidden');
+        const plates = getGalleryPlates();
+        const plate = activeGalleryIndex !== null ? plates[activeGalleryIndex] : null;
+        const sourceThumb = plate ? (plate.querySelector('.plate-frame img') || plate) : null;
+        activeGalleryIndex = null;
+        if (window.afCloseLightboxFlip) {
+          window.afCloseLightboxFlip(document.getElementById('lightbox'), document.getElementById('lightboxImg'), sourceThumb);
+        } else {
+          afCloseModal(document.getElementById('lightbox'));
+        }
       }
+
+      document.addEventListener('keydown', (e) => {
+        const lb = document.getElementById('lightbox');
+        if (!lb || lb.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowRight') stepGalleryLightbox(1);
+        if (e.key === 'ArrowLeft') stepGalleryLightbox(-1);
+      });
+
+      syncFavoritesUI();
     </script>
   {% endif %}
 
+  <script src="{% static 'js/motion.js' %}?v=20261231h"></script>
   <script>
     lucide.createIcons();
   </script>

@@ -6,7 +6,7 @@ from rest_framework import status, permissions
 
 from .models import Event, Photo, Gallery
 from .permissions import is_admin_user, is_assigned_to_event
-from .utils import process_and_validate_image, get_signed_media_url
+from .utils import process_and_validate_image, get_signed_media_url, delete_photo_storage_files
 
 
 class PhotoUploadAPIView(APIView):
@@ -187,15 +187,7 @@ class PhotoDeleteAPIView(APIView):
         deleted_count = 0
 
         for photo in photos:
-            # Delete physical storage files
-            try:
-                if photo.image:
-                    photo.image.delete(save=False)
-                if photo.thumbnail:
-                    photo.thumbnail.delete(save=False)
-            except Exception:
-                pass
-
+            delete_photo_storage_files(photo)
             photo.delete()
             deleted_count += 1
 

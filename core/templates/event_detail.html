@@ -1,295 +1,435 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ event.title }} - Photo Studio{% endblock %}
+{% block title %}{{ event.title }} — Contact Sheet — AFTERFRAMES{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-7">
 
-  <!-- Top Navigation & Title Bar -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-zinc-800">
-    <div class="space-y-1">
-      <div class="flex items-center gap-2 text-xs text-zinc-400">
-        <a href="{% url 'dashboard' %}" class="hover:text-white transition flex items-center gap-1">
+  <!-- Studio Event Header (High-Contrast Metadata, Role & Gallery Status) -->
+  <section class="border-b border-af-border-strong pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+    <div class="lg:col-span-8 space-y-3">
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em]">
+        <a href="{% url 'dashboard' %}" class="hover:text-af-plum-hover transition inline-flex items-center gap-1 font-semibold text-af-ink">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          <span>Dashboard</span>
+          <span>Archive</span>
         </a>
-        <span>/</span>
-        <span class="text-zinc-200">Event Studio</span>
-      </div>
-      <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
-        <span>{{ gallery.title|default:event.title }}</span>
+        <span class="text-af-muted">/</span>
+        <span class="text-af-plum-hover font-bold">{% if is_admin %}Studio Curation{% else %}Photographer Contact Sheet{% endif %}</span>
+        <span class="text-af-muted">/</span>
         {% if gallery and gallery.is_published %}
-          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            Published Gallery
-          </span>
+          {% if gallery.is_expired %}
+            <span class="px-2 py-0.5 rounded-sm bg-af-error text-white font-bold">Gallery Expired</span>
+          {% else %}
+            <span class="px-2 py-0.5 rounded-sm bg-af-success text-white font-bold">Published Live</span>
+          {% endif %}
         {% else %}
-          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-zinc-900 text-zinc-400 border border-zinc-800">
-            Draft Mode
+          <span class="px-2 py-0.5 rounded-sm bg-af-blush text-af-ink border border-af-border-strong font-bold">Draft</span>
+        {% endif %}
+
+        {% if gallery and gallery.expires_at %}
+          <span class="px-2 py-0.5 rounded-sm border font-bold {% if gallery.is_expired %}bg-af-blush border-af-error text-af-error{% else %}bg-af-surface border-af-warning text-af-warning{% endif %}">
+            Expires {{ gallery.expires_at|date:"M d, Y H:i" }}
           </span>
         {% endif %}
+      </div>
+
+      <h1 data-split-reveal data-delay="30" class="font-display italic font-bold text-4xl sm:text-5xl text-af-ink leading-[0.96] tracking-tight">
+        {{ gallery.title|default:event.title }}
       </h1>
-      <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-400 pt-1">
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] text-af-muted pt-1">
         {% if event.event_date %}
-          <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 text-zinc-500"></i> {{ event.event_date }}</span>
+          <span class="inline-flex items-center gap-1.5 text-af-ink font-semibold">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-af-plum-hover"></i>
+            {{ event.event_date }}
+          </span>
         {% endif %}
         {% if event.location %}
-          <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-zinc-500"></i> {{ event.location }}</span>
+          <span class="inline-flex items-center gap-1.5 text-af-ink font-semibold">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-af-lilac-ink"></i>
+            {{ event.location }}
+          </span>
         {% endif %}
-        <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5 text-zinc-500"></i> {{ assigned_members|length }} Team Members</span>
-      </div>
-    </div>
-
-    <!-- Admin Action Drawer Toggle -->
-    {% if is_admin %}
-      <div class="flex items-center gap-3 shrink-0">
-        <button onclick="togglePublishDrawer()" class="px-4 py-2.5 bg-white text-zinc-950 font-semibold text-xs rounded-md hover:bg-zinc-200 transition shadow-sm flex items-center gap-2">
-          <i data-lucide="globe" class="w-4 h-4"></i>
-          <span>Configure & Publish Gallery</span>
-        </button>
-      </div>
-    {% endif %}
-  </div>
-
-  <!-- Team Member Management Bar -->
-  <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-5 space-y-4">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
-      <div class="flex items-center gap-2 text-xs">
-        <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
-        <span class="font-bold text-white text-sm">Assigned Photography Team</span>
-        <span class="text-zinc-500 font-mono text-[11px]">({{ assigned_members|length }} Members)</span>
-      </div>
-
-      {% if is_admin %}
-        <span class="text-[11px] text-zinc-400">Admins can assign or remove registered team members</span>
-      {% endif %}
-    </div>
-
-    <!-- Assigned Member Badges with Remove Actions -->
-    <div class="flex flex-wrap items-center gap-2">
-      {% for member in assigned_members %}
-        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-200 font-medium">
-          <i data-lucide="user" class="w-3.5 h-3.5 text-zinc-400"></i>
-          <span>{{ member.name|default:member.email }}</span>
-          <span class="text-[10px] text-zinc-500 font-mono">({{ member.get_role_display }})</span>
-
-          {% if is_admin and member != event.created_by %}
-            <form action="{% url 'event_member_remove' pk=event.pk %}" method="post" class="inline">
-              {% csrf_token %}
-              <input type="hidden" name="user_id" value="{{ member.id }}">
-              <button type="button" onclick="confirmMemberRemove(this.form, '{{ member.name|default:member.email }}')" class="text-zinc-500 hover:text-red-400 p-0.5 ml-1 transition" title="Remove member from event">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </form>
-          {% endif %}
-        </div>
-      {% endfor %}
-    </div>
-
-    <!-- Assign Member Control (Admin Only) -->
-    {% if is_admin %}
-      <div class="pt-3 border-t border-zinc-800/80">
-        {% if available_users %}
-          <form action="{% url 'event_member_add' pk=event.pk %}" method="post" class="flex items-center gap-2.5 max-w-md">
-            {% csrf_token %}
-            <select name="user_id" required class="px-3.5 py-2 bg-zinc-900 border border-zinc-800 rounded-md text-xs text-white focus:outline-none focus:border-zinc-500 flex-1">
-              <option value="">Select registered user...</option>
-              {% for u in available_users %}
-                <option value="{{ u.id }}">{{ u.name|default:u.email }} ({{ u.get_role_display }})</option>
-              {% endfor %}
-            </select>
-            <button type="submit" class="px-4 py-2 bg-white text-zinc-950 font-semibold text-xs rounded-md hover:bg-zinc-200 transition flex items-center justify-center gap-1.5 shrink-0">
-              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-              <span>Assign Member</span>
-            </button>
-          </form>
-        {% else %}
-          <p class="text-xs text-zinc-500 italic">All registered users are currently assigned to this event.</p>
-        {% endif %}
-      </div>
-    {% endif %}
-  </div>
-
-  <!-- Drag-and-Drop Photo Upload Area -->
-  <div id="dropzone" class="border-2 border-dashed border-zinc-800 hover:border-zinc-600 bg-[#121215] rounded-xl p-8 text-center transition cursor-pointer relative group">
-    <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp" class="hidden">
-    <div class="space-y-3 pointer-events-none">
-      <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto text-zinc-400 group-hover:text-white transition">
-        <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-      </div>
-      <div>
-        <h3 class="text-sm font-semibold text-white">Drag & drop photos here to upload</h3>
-        <p class="text-xs text-zinc-400 mt-1">Supports high-res JPG, PNG, WebP up to 25MB each</p>
-      </div>
-      <div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 text-zinc-200 text-xs font-medium rounded-md group-hover:bg-zinc-700 transition">
-          Browse Files
+        <span class="inline-flex items-center gap-1.5 font-medium">
+          <i data-lucide="users" class="w-3.5 h-3.5 text-af-plum-hover"></i>
+          {{ assigned_members|length }} Assigned
         </span>
       </div>
     </div>
 
-    <!-- Upload Progress Indicator -->
-    <div id="uploadProgress" class="hidden mt-4 space-y-2 text-left max-w-md mx-auto">
-      <div class="flex items-center justify-between text-xs text-zinc-300 font-mono">
-        <span id="uploadStatusText">Uploading photos...</span>
-        <span id="uploadPercent">0%</span>
+    <!-- Right: Counts & Admin Publish CTA -->
+    <div class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-4">
+      <div class="flex items-baseline gap-4 font-mono">
+        <div class="text-right">
+          <span class="text-[9px] uppercase tracking-wider text-af-muted font-semibold block">Uploaded</span>
+          <span id="masthead-total" class="font-sans font-bold text-3xl text-af-ink leading-none">{{ total_photos|stringformat:"03d" }}</span>
+        </div>
+        <span class="text-af-border-strong text-2xl">/</span>
+        <div class="text-right">
+          <span class="text-[9px] uppercase tracking-wider text-af-lilac-ink font-bold block">Published Selection</span>
+          <span id="masthead-selected" class="font-display italic font-bold text-3xl text-af-ink leading-none">{{ selected_photos|stringformat:"03d" }}</span>
+        </div>
       </div>
-      <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
-        <div id="progressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+
+      {% if is_admin %}
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="togglePublishDrawer()" data-magnetic class="af-btn-primary px-5 py-2.5 rounded-md font-sans font-semibold text-xs uppercase tracking-wider shadow-studio-sm">
+            <i data-lucide="globe" class="w-4 h-4"></i>
+            <span>Configure &amp; Publish Gallery</span>
+          </button>
+          <button type="button" onclick="confirmDeleteWholeEvent()" class="af-btn-secondary px-3.5 py-2.5 rounded-md font-sans font-semibold text-xs text-af-error hover:border-af-error" title="Delete Entire Event">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Delete Event</span>
+          </button>
+        </div>
+        <form id="deleteEventForm" action="{% url 'event_delete' pk=event.pk %}" method="post" class="hidden">
+          {% csrf_token %}
+        </form>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if not is_admin %}
+    <!-- Clear Photographer Role & Permission Notice -->
+    <div class="p-3.5 rounded-md bg-af-buttercream border border-af-border-strong flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2.5 text-af-ink">
+        <span class="px-2 py-0.5 rounded-sm bg-af-surface border border-af-border-strong font-mono text-[10px] font-bold uppercase">Photographer Access</span>
+        <span>Upload event photographs and inspect the contact sheet. Curating selections, deleting frames, and client publishing are managed by Studio Admins.</span>
       </div>
     </div>
-  </div>
+  {% endif %}
 
-  <!-- Studio Toolbar & Curation Controls -->
-  <div class="bg-[#18181b] border border-zinc-800 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-    
-    <!-- Filter Chips & Search -->
-    <div class="flex flex-wrap items-center gap-2 flex-1">
-      <button onclick="filterPhotos('all')" id="filter-all" class="px-3 py-1.5 bg-white text-zinc-950 font-semibold text-xs rounded-md transition shadow-sm">
-        All Photos (<span id="count-all">{{ total_photos }}</span>)
-      </button>
-      <button onclick="filterPhotos('selected')" id="filter-selected" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium text-xs rounded-md border border-zinc-800 transition">
-        Selected for Gallery (<span id="count-selected">{{ selected_photos }}</span>)
-      </button>
+  <!-- Crew Panel & Bulk Upload Dropzone -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-      <!-- Live Search Bar -->
-      <div class="relative min-w-[200px] ml-auto sm:ml-2">
-        <input type="text" id="photoSearch" oninput="searchPhotos()" placeholder="Search photo filename..." class="w-full pl-8 pr-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-md text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-500">
-        <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2.5"></i>
-      </div>
-    </div>
-
-    <!-- Admin Selection Actions -->
-    {% if is_admin %}
-      <div class="flex items-center gap-2 text-xs shrink-0">
-        <button onclick="batchSelect('select')" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-md font-medium transition">
-          Select All
-        </button>
-        <button onclick="batchSelect('deselect')" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-md font-medium transition">
-          Deselect All
-        </button>
-      </div>
-    {% endif %}
-  </div>
-
-  <!-- Photo Grid -->
-  <div id="photoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-    {% for item in photos_data %}
-      <div data-photo-id="{{ item.photo.id }}" data-selected="{% if item.photo.is_selected %}true{% else %}false{% endif %}" class="photo-card relative group bg-[#18181b] border border-zinc-800 rounded-xl overflow-hidden aspect-square hover:border-zinc-600 transition shadow-sm">
-        
-        <img src="{{ item.thumb_url }}" alt="{{ item.photo.filename }}" loading="lazy" class="w-full h-full object-cover transition transform duration-300 group-hover:scale-105">
-
-        <!-- Selection Checkmark Badge -->
-        <div class="absolute top-2 left-2 z-10">
+    <!-- Assigned Photographers Panel -->
+    <div class="lg:col-span-5 bg-af-surface border border-af-border-strong rounded-md p-5 shadow-studio-sm flex flex-col justify-between gap-4">
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-af-border">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-af-pink border border-af-plum inline-block"></span>
+            <h2 class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-af-ink">
+              Assigned Team // {{ assigned_members|length|stringformat:"02d" }}
+            </h2>
+          </div>
           {% if is_admin %}
-            <button onclick="togglePhotoSelection('{{ item.photo.id }}', event)" class="w-7 h-7 rounded-lg flex items-center justify-center transition border shadow {% if item.photo.is_selected %}bg-emerald-500 border-emerald-400 text-zinc-950{% else %}bg-zinc-900/80 border-zinc-700 text-zinc-400 hover:text-white{% endif %}" title="Toggle Selection for Public Gallery">
-              <i data-lucide="check" class="w-4 h-4"></i>
-            </button>
-          {% else %}
-            {% if item.photo.is_selected %}
-              <span class="w-6 h-6 rounded-md bg-emerald-500 text-zinc-950 flex items-center justify-center text-xs font-bold shadow">
-                <i data-lucide="check" class="w-3.5 h-3.5"></i>
-              </span>
-            {% endif %}
+            <span class="font-mono text-[10px] text-af-muted font-semibold uppercase">Manage Crew</span>
           {% endif %}
         </div>
 
-        <!-- Admin Delete Button -->
-        {% if is_admin %}
-          <div class="absolute top-2 right-2 z-10">
-            <button onclick="deletePhoto('{{ item.photo.id }}', event)" class="w-7 h-7 rounded-lg bg-zinc-900/80 border border-zinc-700 text-zinc-400 hover:text-red-400 hover:border-red-800 hover:bg-red-950/80 flex items-center justify-center transition shadow" title="Delete Photo">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        {% endif %}
+        <div class="flex flex-wrap gap-2">
+          {% for member in assigned_members %}
+            <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-af-porcelain border border-af-border-strong font-mono text-[11px] text-af-ink">
+              <span class="font-semibold">{{ member.name|default:member.email }}</span>
+              <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded-sm {% if member.is_admin %}bg-af-selected border border-af-lilac-ink/45 text-af-lilac-ink{% else %}bg-af-blush border border-af-plum/30 text-af-plum-hover{% endif %}">
+                {{ member.get_role_display }}
+              </span>
 
-        <!-- Hover Overlay & Actions -->
-        <div onclick="openLightbox('{{ item.original_url }}', '{{ item.photo.filename }}', '{{ item.photo.width }}x{{ item.photo.height }}', '{{ item.photo.uploaded_by.name|default:item.photo.uploaded_by.email }}')" class="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition p-3 flex flex-col justify-end cursor-pointer">
-          <p class="text-[11px] font-medium text-white truncate">{{ item.photo.filename }}</p>
-          <p class="text-[10px] text-zinc-400 font-mono">{{ item.photo.width }}×{{ item.photo.height }} • {{ item.photo.uploaded_by.name|default:item.photo.uploaded_by.email }}</p>
+              {% if is_admin and member != event.created_by %}
+                <form action="{% url 'event_member_remove' pk=event.pk %}" method="post" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="user_id" value="{{ member.id }}">
+                  <button type="button" onclick="confirmMemberRemove(this.form, '{{ member.name|default:member.email }}')" class="text-af-muted hover:text-af-error p-0.5 ml-0.5 transition" title="Remove member from event">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if is_admin %}
+        <div class="pt-3 border-t border-af-border">
+          {% if available_users %}
+            <form action="{% url 'event_member_add' pk=event.pk %}" method="post" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              {% csrf_token %}
+              <select name="user_id" required class="px-3 py-2 rounded-md bg-af-surface border border-af-border-strong text-xs font-sans text-af-ink focus:outline-none focus:border-af-plum flex-1 min-w-0">
+                <option value="">Select registered studio member...</option>
+                {% for u in available_users %}
+                  <option value="{{ u.id }}">{{ u.name|default:u.email }} ({{ u.get_role_display }})</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="af-btn-primary px-4 py-2 rounded-md font-sans font-semibold text-xs shrink-0">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                <span>Assign</span>
+              </button>
+            </form>
+          {% else %}
+            <p class="font-mono text-[11px] text-af-muted">All registered studio members are assigned.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- High-Clarity Bulk Photo Upload Dropzone -->
+    <div id="dropzone" class="lg:col-span-7 bg-af-surface border-2 border-dashed border-af-plum/55 hover:border-af-plum hover:bg-af-blush/40 rounded-md p-6 sm:p-7 flex flex-col items-center justify-center text-center transition duration-200 cursor-pointer relative group shadow-studio-sm">
+      <input type="file" id="fileInput" multiple accept="image/jpeg,image/png,image/webp" class="hidden">
+
+      <div class="space-y-2.5 pointer-events-none">
+        <div class="af-drop-icon w-11 h-11 rounded-md bg-af-blush border border-af-border-strong flex items-center justify-center mx-auto text-af-plum-hover group-hover:bg-af-plum group-hover:text-white transition duration-200">
+          <i data-lucide="upload-cloud" class="w-5 h-5 af-icon-lift"></i>
         </div>
 
+        <h3 class="font-display italic font-bold text-2xl text-af-ink">
+          Upload Event Photographs
+        </h3>
+
+        <p class="font-mono text-[11px] text-af-muted">
+          Drag &amp; drop or browse · JPEG, PNG, WebP · Max 25MB per file
+        </p>
+
+        <div class="pt-1">
+          <span class="af-btn-primary px-4 py-2 rounded-md font-sans font-semibold text-xs">
+            Browse Files
+          </span>
+        </div>
       </div>
-    {% empty %}
-      <div class="col-span-full py-16 text-center text-zinc-500">
-        <i data-lucide="image" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
-        <p class="text-xs">No photos uploaded yet for this event.</p>
+
+      <!-- Upload Progress Indicator -->
+      <div id="uploadProgress" class="hidden mt-5 w-full max-w-md space-y-2 text-left">
+        <div class="flex items-center justify-between font-mono text-xs text-af-ink font-medium">
+          <span id="uploadStatusText">Uploading photographs...</span>
+          <span id="uploadPercent" class="text-af-plum-hover font-bold">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-sm bg-af-porcelain border border-af-border-strong overflow-hidden">
+          <div id="progressBar" class="h-full af-progress-sheen transition-all duration-150" style="width: 0%"></div>
+        </div>
       </div>
-    {% endfor %}
-  </div>
+
+      <!-- Upload Success Completion State -->
+      <div id="uploadSuccessBanner" class="hidden af-greeting-pop mt-4 w-full max-w-md p-3 rounded-md bg-af-selected border border-af-success text-xs font-mono font-semibold text-af-success flex items-center justify-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        <span id="uploadSuccessText">Upload complete. Refreshing contact sheet...</span>
+      </div>
+
+      <!-- Upload Error / Partial Failure Banner with Recovery -->
+      <div id="uploadErrorBox" class="hidden mt-4 w-full max-w-md p-3.5 rounded-md bg-af-blush border border-af-error text-left text-xs text-af-ink space-y-2" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-af-error">Upload Error Details</span>
+          <button type="button" onclick="dismissUploadErrors()" class="text-af-muted hover:text-af-ink font-mono text-[10px] uppercase underline">Dismiss</button>
+        </div>
+        <ul id="uploadErrorList" class="list-disc pl-4 space-y-0.5 text-[11px]"></ul>
+        <button type="button" onclick="fileInput.click()" class="af-btn-secondary px-3 py-1 rounded-sm text-[11px] font-semibold">
+          Select Valid Files &amp; Retry
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Sticky Contact-Sheet Control Toolbar -->
+  <section class="sticky top-[68px] z-30 bg-af-surface border border-af-border-strong rounded-md shadow-studio p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2 flex-1">
+      <button type="button" onclick="filterPhotos('all')" id="filter-all" class="px-3.5 py-2 rounded-md bg-af-plum text-white border border-af-plum-hover font-sans font-semibold text-xs transition duration-150">
+        All Photos (<span id="count-all">{{ total_photos }}</span>)
+      </button>
+      <button type="button" onclick="filterPhotos('selected')" id="filter-selected" class="px-3.5 py-2 rounded-md bg-af-surface hover:bg-af-selected text-af-ink border border-af-border-strong font-sans font-semibold text-xs transition duration-150">
+        Selected for Gallery (<span id="count-selected">{{ selected_photos }}</span>)
+      </button>
+
+      <!-- Live Filename Search -->
+      <div class="relative flex-1 min-w-[180px] sm:max-w-xs md:ml-2">
+        <input type="text" id="photoSearch" oninput="searchPhotos()" placeholder="Search filename..." class="w-full pl-9 pr-3 py-2 rounded-md bg-af-surface border border-af-border-strong text-xs font-sans text-af-ink placeholder-af-muted focus:outline-none focus:border-af-plum">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-af-muted absolute left-3 top-2.5 pointer-events-none"></i>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
+      <!-- Layout Density Switcher -->
+      <div class="inline-flex items-center rounded-md border border-af-border-strong bg-af-porcelain font-mono text-[10px] overflow-hidden">
+        <span class="px-2.5 py-1.5 text-af-muted font-semibold uppercase hidden sm:inline border-r border-af-border-strong">Grid</span>
+        <button type="button" onclick="setGridDensity('editorial')" id="density-editorial" class="px-2.5 py-1.5 bg-af-selected text-af-ink font-bold transition">Editorial</button>
+        <button type="button" onclick="setGridDensity('standard')" id="density-standard" class="px-2.5 py-1.5 text-af-ink hover:bg-af-surface transition font-medium">4×M</button>
+        <button type="button" onclick="setGridDensity('compact')" id="density-compact" class="px-2.5 py-1.5 text-af-ink hover:bg-af-surface transition font-medium">6×S</button>
+      </div>
+
+      {% if is_admin %}
+        <div class="flex flex-wrap items-center gap-2 font-sans text-xs">
+          <span class="hidden xl:inline font-mono text-[10px] text-af-muted mr-1">Shift+Click range</span>
+          <button type="button" onclick="batchSelect('select')" class="af-btn-secondary px-3 py-1.5 rounded-md bg-af-selected border-af-lilac-ink/60 text-af-ink font-semibold">
+            Select All
+          </button>
+          <button type="button" onclick="batchSelect('deselect')" class="af-btn-secondary px-3 py-1.5 rounded-md hover:bg-af-blush font-medium">
+            Deselect All
+          </button>
+          <span class="hidden sm:inline text-af-border-strong">|</span>
+          <button type="button" onclick="markAllVisibleForDelete()" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-mono text-[10px] font-semibold uppercase" title="Check all visible photos for bulk delete">
+            Check Visible
+          </button>
+          <button type="button" onclick="clearDeleteMarks()" class="af-btn-secondary px-2.5 py-1.5 rounded-md font-mono text-[10px] font-medium uppercase">
+            Uncheck
+          </button>
+          <button type="button" id="bulkDeleteBtn" onclick="bulkDeleteMarkedPhotos()" disabled class="af-btn-danger px-3 py-1.5 rounded-md font-sans font-semibold text-xs opacity-45 cursor-not-allowed">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Delete Marked (<span id="bulkDeleteCount">0</span>)</span>
+          </button>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Selective Deep Plum Working Contact Sheet -->
+  <section class="bg-af-deep text-af-on-dark border border-af-border-strong rounded-md p-4 sm:p-6 shadow-studio relative">
+    <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-af-on-dark-muted pb-4 mb-5 border-b border-af-pink/25">
+      <span>Working Contact Sheet // {{ event.title }}</span>
+      <span>Click any frame for full-size loupe</span>
+    </div>
+
+    <!-- Batch Operation Loading Indicator -->
+    <div id="gridLoadingIndicator" class="hidden mb-4 px-3 py-2 rounded-sm bg-af-deep-soft border border-af-lilac font-mono text-[11px] text-af-on-dark flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-af-lilac animate-pulse"></span>
+      <span>Updating contact sheet selection...</span>
+    </div>
+
+    <div id="photoGrid" data-cascade-grid class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 items-start">
+      {% for item in photos_data %}
+        <div
+          data-reveal="image"
+          data-photo-id="{{ item.photo.id }}"
+          data-index="{{ forloop.counter0 }}"
+          data-frame="{{ forloop.counter|stringformat:'03d' }}"
+          data-selected="{% if item.photo.is_selected %}true{% else %}false{% endif %}"
+          data-original-url="{{ item.original_url }}"
+          data-filename="{{ item.photo.filename }}"
+          data-resolution="{{ item.photo.width }}×{{ item.photo.height }}"
+          data-filesize="{{ item.photo.file_size|filesizeformat }}"
+          data-mimetype="{{ item.photo.mime_type }}"
+          data-uploadedat="{{ item.photo.created_at|date:'M d, Y H:i' }}"
+          data-uploader="{{ item.photo.uploaded_by.name|default:item.photo.uploaded_by.email }}"
+          data-editorial-span="{% if forloop.counter0|divisibleby:5 %}lg:col-span-2{% endif %}"
+          class="photo-card af-corner-brackets group flex flex-col rounded-sm overflow-hidden transition duration-200 border-2 {% if forloop.counter0|divisibleby:5 %}lg:col-span-2{% endif %} {% if item.photo.is_selected %}bg-af-deep-soft border-af-lilac ring-2 ring-af-lilac/70{% else %}bg-af-deep-soft border-af-on-dark/20 hover:border-af-pink/60{% endif %}">
+
+          <!-- Frame Index & Selection Strip -->
+          <div class="frame-header px-2.5 py-1.5 border-b border-af-on-dark/20 flex items-center justify-between gap-2 font-mono text-[10px] transition-colors duration-200 {% if item.photo.is_selected %}bg-af-selected text-af-ink{% else %}bg-af-deep text-af-on-dark-muted{% endif %}">
+            <div class="flex items-center gap-2 min-w-0">
+              {% if is_admin %}
+                <input type="checkbox"
+                       class="bulk-delete-check w-3.5 h-3.5 rounded-[3px] border-af-border-strong text-af-error focus:ring-0 cursor-pointer"
+                       data-delete-id="{{ item.photo.id }}"
+                       onclick="handleBulkCheckClick('{{ item.photo.id }}', event)"
+                       title="Mark for bulk delete (Shift+Click range)">
+              {% endif %}
+              <span class="frame-label font-bold truncate">
+                NO. {{ forloop.counter|stringformat:"03d" }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              {% if is_admin %}
+                <button type="button" onclick="handleSelectionClick('{{ item.photo.id }}', event)" class="select-btn px-2 py-0.5 rounded-sm flex items-center gap-1 border transition duration-150 text-[9px] font-bold uppercase tracking-wider {% if item.photo.is_selected %}bg-af-plum border-af-plum text-white{% else %}bg-af-deep-soft border-af-on-dark/40 text-af-on-dark hover:bg-af-selected hover:text-af-ink{% endif %}" title="Click to toggle selection, Shift+Click for range">
+                  <i data-lucide="check" class="w-3 h-3"></i>
+                  <span class="select-btn-text">{% if item.photo.is_selected %}Selected{% else %}Select{% endif %}</span>
+                </button>
+                <button type="button" onclick="deletePhoto('{{ item.photo.id }}', event)" class="w-6 h-6 rounded-sm bg-af-deep-soft border border-af-on-dark/35 text-af-on-dark hover:bg-af-error hover:border-af-error hover:text-white flex items-center justify-center transition duration-150" title="Delete Photo">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              {% else %}
+                {% if item.photo.is_selected %}
+                  <span class="px-1.5 py-0.5 rounded-sm bg-af-plum text-white font-bold text-[9px] uppercase tracking-wider">
+                    Published Selection
+                  </span>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Clear Unobstructed Photograph Preview -->
+          <div onclick="openLightboxByIndex({{ forloop.counter0 }})" tabindex="0" onkeydown="if(event.key==='Enter')openLightboxByIndex({{ forloop.counter0 }})" class="{% if forloop.counter0|divisibleby:5 %}aspect-[16/10] sm:aspect-[16/9]{% else %}aspect-[4/3]{% endif %} photo-img-wrap relative overflow-hidden bg-af-deep cursor-pointer">
+            <img src="{% if forloop.counter0|divisibleby:5 %}{{ item.original_url }}{% else %}{{ item.thumb_url }}{% endif %}" alt="{{ item.photo.filename }}" loading="lazy" class="w-full h-full object-cover transition duration-200 group-hover:scale-[1.025]">
+          </div>
+
+          <!-- Studio Elevated Metadata Footer -->
+          <div onclick="openLightboxByIndex({{ forloop.counter0 }})" class="p-2.5 bg-af-surface text-af-ink border-t border-af-border-strong cursor-pointer space-y-0.5">
+            <p class="photo-filename text-[11px] font-mono font-bold text-af-ink truncate">{{ item.photo.filename }}</p>
+            <div class="flex items-center justify-between gap-2 font-mono text-[10px] text-af-muted">
+              <span>{{ item.photo.width }}×{{ item.photo.height }} · {{ item.photo.file_size|filesizeformat }}</span>
+              <span class="truncate font-semibold text-af-plum-hover">{{ item.photo.uploaded_by.name|default:item.photo.uploaded_by.email }}</span>
+            </div>
+          </div>
+
+        </div>
+      {% empty %}
+        <div class="col-span-full py-16 bg-af-deep-soft border border-dashed border-af-pink/35 rounded-md text-center">
+          <div class="font-display italic text-2xl text-af-on-dark mb-2">Contact Sheet // 000 Frames</div>
+          <p class="font-mono text-xs text-af-on-dark-muted">Upload photographs above to begin curating this event.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
 
 </div>
 
-<!-- Admin Gallery Publishing Drawer / Modal -->
+<!-- Admin Gallery Publishing Modal -->
 {% if is_admin %}
-<div id="publishDrawer" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
-  <div class="bg-[#18181b] border border-zinc-800 rounded-xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative">
-    
-    <div class="flex items-center justify-between pb-4 border-b border-zinc-800">
-      <div class="flex items-center gap-2">
-        <i data-lucide="globe" class="w-5 h-5 text-emerald-400"></i>
-        <h2 class="font-bold text-base text-white">Publish Client Gallery</h2>
+<div id="publishDrawer" class="af-modal-backdrop fixed inset-0 z-50 bg-af-deep/85 hidden flex items-center justify-center p-4" onclick="if(event.target===this)togglePublishDrawer()">
+  <div class="af-modal-panel bg-af-surface text-af-ink border-2 border-af-plum rounded-md shadow-studio-lg max-w-lg w-full p-6 sm:p-7 space-y-5 relative max-h-[92vh] overflow-y-auto">
+
+    <div class="flex items-center justify-between pb-4 border-b border-af-border">
+      <div>
+        <span class="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-af-plum-hover block">Client Exhibition Settings</span>
+        <h2 class="font-display italic font-bold text-2xl sm:text-3xl text-af-ink">Publish Client Gallery</h2>
       </div>
-      <button onclick="togglePublishDrawer()" class="text-zinc-400 hover:text-white">
-        <i data-lucide="x" class="w-5 h-5"></i>
+      <button type="button" onclick="togglePublishDrawer()" class="p-1.5 rounded-md bg-af-porcelain border border-af-border-strong text-af-ink hover:bg-af-blush transition" aria-label="Close publish settings">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
 
     <form action="{% url 'gallery_publish' pk=event.pk %}" method="post" class="space-y-4">
       {% csrf_token %}
-      
+
       <div>
-        <label class="block text-xs font-medium text-zinc-300 mb-1">Gallery Title</label>
-        <input type="text" name="title" value="{% if gallery %}{{ gallery.title }}{% else %}{{ event.title }}{% endif %}" class="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-md text-white text-xs focus:outline-none focus:border-zinc-500">
+        <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">Gallery Title</label>
+        <input type="text" name="title" value="{% if gallery %}{{ gallery.title }}{% else %}{{ event.title }}{% endif %}" class="w-full px-3.5 py-2.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink text-sm font-sans focus:outline-none focus:border-af-plum">
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-zinc-300 mb-1">Description / Client Note</label>
-        <textarea name="description" rows="2" class="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-md text-white text-xs focus:outline-none focus:border-zinc-500">{% if gallery %}{{ gallery.description }}{% endif %}</textarea>
+        <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">Curator Note / Client Message</label>
+        <textarea name="description" rows="2" class="w-full px-3.5 py-2.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink text-sm font-sans focus:outline-none focus:border-af-plum">{% if gallery %}{{ gallery.description }}{% endif %}</textarea>
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-zinc-300 mb-1">6-Digit Access PIN (Exactly 6 Digits)</label>
-        <input type="text" name="pin" id="publishPinInput" maxlength="6" minlength="6" pattern="\d{6}" inputmode="numeric" placeholder="123456" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)" value="{% if gallery %}{{ gallery.pin }}{% else %}123456{% endif %}" class="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-md text-white text-xs font-mono tracking-widest focus:outline-none focus:border-zinc-500">
-        <p class="text-[11px] text-zinc-500 mt-1">Must be exactly 6 numeric digits. Leave blank to keep existing PIN.</p>
+        <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">6-Digit Access PIN</label>
+        <input type="text" name="pin" id="publishPinInput" maxlength="6" minlength="6" pattern="\d{6}" inputmode="numeric" placeholder="123456" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)" value="{% if gallery %}{{ gallery.pin }}{% else %}123456{% endif %}" class="w-full px-3.5 py-2.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink font-bold text-sm font-mono tracking-[0.35em] focus:outline-none focus:border-af-plum">
+        <p class="font-mono text-[10px] text-af-muted mt-1">Must be exactly 6 numeric digits. Leave blank to retain the current PIN.</p>
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-zinc-300 mb-1">Gallery Expiration Date (Optional)</label>
-        <input type="datetime-local" name="expires_at" value="{% if gallery and gallery.expires_at %}{{ gallery.expires_at|date:'Y-m-d\TH:i' }}{% endif %}" class="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-md text-white text-xs focus:outline-none focus:border-zinc-500">
-        <p class="text-[11px] text-zinc-500 mt-1">Optional. Customer access link will automatically expire after this time.</p>
+        <label class="block font-sans text-xs font-semibold text-af-ink mb-1.5">Expiration Date &amp; Time (Optional)</label>
+        <input type="datetime-local" name="expires_at" value="{% if gallery and gallery.expires_at %}{{ gallery.expires_at|date:'Y-m-d\TH:i' }}{% endif %}" class="w-full px-3.5 py-2.5 rounded-md bg-af-surface border border-af-border-strong text-af-ink text-xs font-mono focus:outline-none focus:border-af-plum">
+        <p class="font-mono text-[10px] text-af-muted mt-1">Optional. Client gallery access automatically closes after this timestamp.</p>
       </div>
 
-      <div class="p-3 bg-zinc-900 border border-zinc-800 rounded-md flex items-center justify-between">
+      <div class="p-3.5 rounded-md bg-af-selected border border-af-lilac-ink/45 flex items-center justify-between gap-4">
         <div class="space-y-0.5">
-          <span class="text-xs font-medium text-white block">Gallery Status</span>
-          <span class="text-[11px] text-zinc-400">Make gallery accessible to customers with PIN</span>
+          <span class="font-sans text-xs font-semibold text-af-ink block">Publish Client Gallery</span>
+          <span class="text-[11px] text-af-body">Allow PIN-authenticated clients to view the {{ selected_photos }} selected frame{{ selected_photos|pluralize }}</span>
         </div>
-        <label class="relative inline-flex items-center cursor-pointer">
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
           <input type="checkbox" name="is_published" class="sr-only peer" {% if gallery and gallery.is_published %}checked{% endif %}>
-          <div class="w-11 h-6 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+          <div class="w-11 h-6 bg-af-surface border border-af-ink rounded-full peer-focus:outline-none peer after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-af-ink after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5 peer-checked:bg-af-plum peer-checked:after:bg-white"></div>
         </label>
       </div>
 
       {% if gallery and gallery.is_published %}
-        <div class="p-3 bg-emerald-950/40 border border-emerald-800/60 rounded-md text-xs text-emerald-300 flex items-center justify-between">
-          <div class="flex items-center gap-2 truncate">
-            <i data-lucide="globe" class="w-4 h-4 text-emerald-400"></i>
-            <span class="font-medium text-emerald-200">Gallery Published & Live</span>
+        <div class="p-3 rounded-md bg-af-blush border border-af-border-strong flex items-center justify-between gap-3 font-mono text-xs">
+          <div class="flex items-center gap-2 truncate text-af-ink font-semibold">
+            <span class="w-2 h-2 rounded-full inline-block shrink-0 {% if gallery.is_expired %}bg-af-error{% else %}bg-af-success{% endif %}"></span>
+            <span class="truncate">{% if gallery.is_expired %}Published (Expired){% else %}Published &amp; Live{% endif %}</span>
           </div>
-          <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ gallery.slug }}/'); showToast('Gallery link copied to clipboard!')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-white font-medium rounded text-xs transition shadow-sm">
+          <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/gallery/{{ gallery.slug }}/'); showToast('Gallery link copied to clipboard!')" class="af-btn-secondary px-3 py-1.5 rounded-md font-sans font-semibold text-xs shrink-0">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
             <span>Copy Link</span>
           </button>
         </div>
       {% endif %}
 
-      <div class="pt-3 flex items-center justify-end gap-3 border-t border-zinc-800">
-        <button type="button" onclick="togglePublishDrawer()" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 rounded-md">
+      <div class="pt-4 flex items-center justify-end gap-3 border-t border-af-border">
+        <button type="button" onclick="togglePublishDrawer()" class="af-btn-secondary px-4 py-2.5 rounded-md font-sans font-semibold text-xs">
           Cancel
         </button>
-        <button type="submit" class="px-5 py-2 bg-white text-zinc-950 font-semibold text-xs rounded-md hover:bg-zinc-200 transition">
-          Save Gallery Settings
+        <button type="submit" class="af-btn-primary px-5 py-2.5 rounded-md font-sans font-semibold text-xs uppercase tracking-wider">
+          Save Settings
         </button>
       </div>
     </form>
@@ -298,52 +438,192 @@
 </div>
 {% endif %}
 
-<!-- Custom Confirmation Modal -->
-<div id="confirmModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-  <div class="bg-[#18181b] border border-zinc-800 rounded-xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
-    <div class="w-12 h-12 rounded-xl bg-red-950/80 border border-red-800 flex items-center justify-center mx-auto text-red-400">
-      <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+<!-- Destructive Action Confirmation Modal -->
+<div id="confirmModal" class="af-modal-backdrop fixed inset-0 z-50 bg-af-deep/85 hidden flex items-center justify-center p-4" onclick="if(event.target===this)closeConfirmModal()">
+  <div class="af-modal-panel bg-af-surface text-af-ink border-2 border-af-plum rounded-md shadow-studio-lg max-w-sm w-full p-6 space-y-4">
+    <div class="flex items-center justify-between border-b border-af-border pb-3">
+      <span class="font-mono text-[10px] font-bold uppercase tracking-widest bg-af-blush text-af-error border border-af-error px-2 py-0.5 rounded-sm">Warning // Destructive</span>
+      <i data-lucide="alert-triangle" class="w-4 h-4 text-af-error"></i>
     </div>
     <div>
-      <h3 id="confirmModalTitle" class="text-base font-bold text-white">Confirm Action</h3>
-      <p id="confirmModalMessage" class="text-xs text-zinc-400 mt-1">Are you sure you want to proceed?</p>
+      <h3 id="confirmModalTitle" class="font-sans font-bold text-lg text-af-ink">Confirm Action</h3>
+      <p id="confirmModalMessage" class="text-xs text-af-body mt-1.5 font-sans leading-relaxed">Are you sure you want to proceed?</p>
     </div>
-    <div class="flex items-center justify-end gap-3 pt-2">
-      <button type="button" onclick="closeConfirmModal()" class="w-1/2 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 rounded-md transition">
+    <div class="flex items-center gap-3 pt-2">
+      <button type="button" onclick="closeConfirmModal()" class="af-btn-secondary w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold">
         Cancel
       </button>
-      <button type="button" id="confirmActionBtn" class="w-1/2 py-2 bg-red-600 hover:bg-red-500 text-white font-semibold text-xs rounded-md transition">
-        Delete
+      <button type="button" id="confirmActionBtn" class="af-btn-danger w-1/2 py-2.5 rounded-md font-sans text-xs font-semibold">
+        Delete Permanently
       </button>
     </div>
   </div>
 </div>
 
-<!-- Lightbox Modal -->
-<div id="lightbox" class="fixed inset-0 z-50 bg-black/90 hidden flex items-center justify-center p-4">
-  <div class="max-w-4xl w-full flex flex-col items-center relative">
-    <button onclick="closeLightbox()" class="absolute -top-10 right-0 text-zinc-400 hover:text-white">
-      <i data-lucide="x" class="w-6 h-6"></i>
-    </button>
-    <img id="lightboxImg" src="" alt="" class="max-h-[80vh] w-auto object-contain rounded-lg shadow-2xl">
-    <div id="lightboxMeta" class="mt-4 text-center text-xs text-zinc-400 font-mono space-y-1"></div>
+<!-- Darkroom Loupe Lightbox Modal -->
+<div id="lightbox" class="af-modal-backdrop fixed inset-0 z-50 bg-af-deep/95 hidden flex items-center justify-center p-4 sm:p-8" onclick="if(event.target===this)closeLightbox()">
+  <div class="af-modal-panel max-w-5xl w-full flex flex-col items-center relative">
+    <div class="w-full flex items-center justify-between gap-3 mb-3 font-mono text-xs">
+      <span id="lightboxFrameLabel" class="px-2.5 py-1 rounded-sm bg-af-selected text-af-lilac-ink border border-af-lilac-ink/50 font-bold uppercase tracking-widest">NO. 001</span>
+      <div class="flex items-center gap-2">
+        {% if is_admin %}
+          <button type="button" id="lightboxSelectBtn" onclick="toggleCurrentLightboxSelection()" class="px-3 py-1.5 rounded-md border font-sans text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span id="lightboxSelectText">Select</span>
+          </button>
+        {% endif %}
+        <button type="button" onclick="stepLightbox(-1)" class="af-btn-secondary px-2.5 py-1.5 rounded-md" title="Previous frame (Left Arrow)">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="stepLightbox(1)" class="af-btn-secondary px-2.5 py-1.5 rounded-md" title="Next frame (Right Arrow)">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="closeLightbox()" class="af-btn-secondary px-3 py-1.5 rounded-md font-sans font-semibold">
+          <span>Close</span>
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-2 rounded-sm bg-af-surface border border-af-border-strong max-w-full shadow-studio-lg">
+      <img id="lightboxImg" src="" alt="" class="max-h-[72vh] w-auto object-contain mx-auto">
+    </div>
+
+    <div id="lightboxMeta" class="mt-4 text-center text-xs text-af-on-dark-muted font-mono space-y-1"></div>
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
+  const EVENT_ID = "{{ event.id }}";
+  const CSRF_TOKEN = "{{ csrf_token }}";
   let confirmCallback = null;
+  let currentFilterMode = 'all';
+  let lastSelectedIndex = null;
+  let lastBulkCheckIndex = null;
+  let activeLightboxIndex = null;
+
+  function updateBulkDeleteUI() {
+    const checked = Array.from(document.querySelectorAll('.bulk-delete-check:checked'));
+    const count = checked.length;
+    const countEl = document.getElementById('bulkDeleteCount');
+    const btn = document.getElementById('bulkDeleteBtn');
+    if (countEl) countEl.innerText = count;
+    if (btn) {
+      btn.disabled = count === 0;
+      btn.classList.toggle('opacity-45', count === 0);
+      btn.classList.toggle('cursor-not-allowed', count === 0);
+    }
+    getPhotoCards().forEach((card) => {
+      const cb = card.querySelector('.bulk-delete-check');
+      card.classList.toggle('outline', !!(cb && cb.checked));
+      card.classList.toggle('outline-2', !!(cb && cb.checked));
+      card.classList.toggle('outline-af-error', !!(cb && cb.checked));
+    });
+  }
+
+  function handleBulkCheckClick(photoId, event) {
+    event.stopPropagation();
+    const cards = getPhotoCards();
+    const clickedCard = cards.find((c) => c.getAttribute('data-photo-id') === photoId);
+    if (!clickedCard) return;
+    const currentIdx = cards.indexOf(clickedCard);
+    const clickedBox = clickedCard.querySelector('.bulk-delete-check');
+    const targetChecked = clickedBox ? clickedBox.checked : false;
+
+    if (event.shiftKey && lastBulkCheckIndex !== null) {
+      const start = Math.min(lastBulkCheckIndex, currentIdx);
+      const end = Math.max(lastBulkCheckIndex, currentIdx);
+      cards.slice(start, end + 1).forEach((card) => {
+        const cb = card.querySelector('.bulk-delete-check');
+        if (cb) cb.checked = targetChecked;
+      });
+    }
+    lastBulkCheckIndex = currentIdx;
+    updateBulkDeleteUI();
+  }
+
+  function markAllVisibleForDelete() {
+    getPhotoCards().forEach((card) => {
+      if (!card.classList.contains('hidden')) {
+        const cb = card.querySelector('.bulk-delete-check');
+        if (cb) cb.checked = true;
+      }
+    });
+    updateBulkDeleteUI();
+  }
+
+  function clearDeleteMarks() {
+    document.querySelectorAll('.bulk-delete-check').forEach((cb) => {
+      cb.checked = false;
+    });
+    lastBulkCheckIndex = null;
+    updateBulkDeleteUI();
+  }
+
+  function confirmDeleteWholeEvent() {
+    const form = document.getElementById('deleteEventForm');
+    if (!form) return;
+    openConfirmModal(
+      "Delete Entire Event",
+      "Are you sure you want to permanently delete this entire event, its customer gallery, crew assignments, and all {{ total_photos }} uploaded photograph(s)? This cannot be undone.",
+      () => form.submit()
+    );
+  }
+
+  async function bulkDeleteMarkedPhotos() {
+    const checkedBoxes = Array.from(document.querySelectorAll('.bulk-delete-check:checked'));
+    const photoIds = checkedBoxes.map((cb) => cb.getAttribute('data-delete-id')).filter(Boolean);
+    if (!photoIds.length) return;
+
+    openConfirmModal(
+      `Delete ${photoIds.length} Photograph${photoIds.length > 1 ? 's' : ''}`,
+      `Are you sure you want to permanently delete the ${photoIds.length} marked photograph${photoIds.length > 1 ? 's' : ''}? This action cannot be undone.`,
+      async () => {
+        setGridLoading(true);
+        try {
+          const res = await fetch(`/api/events/${EVENT_ID}/photos/delete/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': CSRF_TOKEN,
+            },
+            body: JSON.stringify({ photo_ids: photoIds }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            photoIds.forEach((pid) => {
+              const card = getPhotoCards().find((c) => c.getAttribute('data-photo-id') === pid);
+              if (card) {
+                card.style.transition = 'transform 260ms var(--af-ease), opacity 240ms ease';
+                card.style.transform = 'scale(0.88)';
+                card.style.opacity = '0';
+              }
+            });
+            showToast(`Deleted ${data.deleted_count} photograph(s).`);
+            setTimeout(() => location.reload(), 380);
+          } else {
+            showToast(data.error || 'Bulk delete failed.', true);
+          }
+        } catch (err) {
+          showToast('Network error during bulk delete.', true);
+        } finally {
+          setGridLoading(false);
+        }
+      }
+    );
+  }
 
   function openConfirmModal(title, message, onConfirm) {
     document.getElementById('confirmModalTitle').innerText = title;
     document.getElementById('confirmModalMessage').innerText = message;
     confirmCallback = onConfirm;
-    document.getElementById('confirmModal').classList.remove('hidden');
+    afOpenModal(document.getElementById('confirmModal'));
   }
 
   function closeConfirmModal() {
-    document.getElementById('confirmModal').classList.add('hidden');
+    afCloseModal(document.getElementById('confirmModal'));
     confirmCallback = null;
   }
 
@@ -362,16 +642,224 @@
     );
   }
 
-  function searchPhotos() {
-    const query = document.getElementById('photoSearch').value.toLowerCase().trim();
-    document.querySelectorAll('.photo-card').forEach(card => {
-      const filename = card.querySelector('p')?.innerText.toLowerCase() || '';
-      if (!query || filename.includes(query)) {
+  function getPhotoCards() {
+    return Array.from(document.querySelectorAll('.photo-card'));
+  }
+
+  function setGridLoading(isLoading) {
+    const el = document.getElementById('gridLoadingIndicator');
+    if (el) el.classList.toggle('hidden', !isLoading);
+  }
+
+  function applyFilters() {
+    const query = (document.getElementById('photoSearch')?.value || '').toLowerCase().trim();
+    getPhotoCards().forEach(card => {
+      const filename = (card.getAttribute('data-filename') || '').toLowerCase();
+      const isSelected = card.getAttribute('data-selected') === 'true';
+      const matchesMode = currentFilterMode === 'all' || isSelected;
+      const matchesSearch = !query || filename.includes(query);
+      if (matchesMode && matchesSearch) {
         card.classList.remove('hidden');
       } else {
         card.classList.add('hidden');
       }
     });
+  }
+
+  function searchPhotos() {
+    applyFilters();
+  }
+
+  function filterPhotos(mode) {
+    currentFilterMode = mode;
+    document.getElementById('filter-all').className = mode === 'all'
+      ? 'px-3.5 py-2 rounded-md bg-af-plum text-white border border-af-plum-hover font-sans font-semibold text-xs transition duration-150'
+      : 'px-3.5 py-2 rounded-md bg-af-surface hover:bg-af-selected text-af-ink border border-af-border-strong font-sans font-semibold text-xs transition duration-150';
+
+    document.getElementById('filter-selected').className = mode === 'selected'
+      ? 'px-3.5 py-2 rounded-md bg-af-selected text-af-ink border border-af-lilac-ink font-sans font-semibold text-xs transition duration-150'
+      : 'px-3.5 py-2 rounded-md bg-af-surface hover:bg-af-selected text-af-ink border border-af-border-strong font-sans font-semibold text-xs transition duration-150';
+
+    applyFilters();
+  }
+
+  function setGridDensity(mode) {
+    const grid = document.getElementById('photoGrid');
+    const densityMap = {
+      editorial: 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 items-start',
+      standard: 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 items-start',
+      compact: 'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 items-start',
+    };
+    grid.className = densityMap[mode] || densityMap.editorial;
+
+    getPhotoCards().forEach((card) => {
+      const spanClass = card.getAttribute('data-editorial-span') || '';
+      const imgWrap = card.querySelector('.photo-img-wrap');
+      if (mode === 'editorial' && spanClass) {
+        card.classList.add(spanClass);
+        if (imgWrap) imgWrap.className = 'aspect-[16/10] sm:aspect-[16/9] photo-img-wrap relative overflow-hidden bg-af-deep cursor-pointer';
+      } else {
+        if (spanClass) card.classList.remove(spanClass);
+        if (imgWrap) imgWrap.className = 'aspect-[4/3] photo-img-wrap relative overflow-hidden bg-af-deep cursor-pointer';
+      }
+    });
+
+    ['editorial', 'standard', 'compact'].forEach(key => {
+      const btn = document.getElementById(`density-${key}`);
+      if (btn) {
+        btn.className = key === mode
+          ? 'px-2.5 py-1.5 bg-af-selected text-af-ink font-bold transition'
+          : 'px-2.5 py-1.5 text-af-ink hover:bg-af-surface transition font-medium';
+      }
+    });
+  }
+
+  function updateCardSelectionUI(card, isSelected) {
+    card.setAttribute('data-selected', isSelected ? 'true' : 'false');
+    card.classList.toggle('border-af-lilac', isSelected);
+    card.classList.toggle('ring-2', isSelected);
+    card.classList.toggle('ring-af-lilac/70', isSelected);
+    card.classList.toggle('border-af-on-dark/20', !isSelected);
+    card.classList.toggle('hover:border-af-pink/60', !isSelected);
+
+    const header = card.querySelector('.frame-header');
+    if (header) {
+      header.className = `frame-header px-2.5 py-1.5 border-b border-af-on-dark/20 flex items-center justify-between gap-2 font-mono text-[10px] transition-colors duration-200 ${
+        isSelected ? 'bg-af-selected text-af-ink' : 'bg-af-deep text-af-on-dark-muted'
+      }`;
+    }
+
+    const selectBtn = card.querySelector('.select-btn');
+    const selectBtnText = card.querySelector('.select-btn-text');
+    if (selectBtn) {
+      selectBtn.className = `select-btn px-2 py-0.5 rounded-sm flex items-center gap-1 border transition duration-150 text-[9px] font-bold uppercase tracking-wider ${
+        isSelected
+          ? 'bg-af-plum border-af-plum text-white af-select-pop'
+          : 'bg-af-deep-soft border-af-on-dark/40 text-af-on-dark hover:bg-af-selected hover:text-af-ink'
+      }`;
+    }
+    if (selectBtnText) {
+      selectBtnText.innerText = isSelected ? 'Selected' : 'Select';
+    }
+  }
+
+  function updateSelectedCounters(totalSelected) {
+    const countEl = document.getElementById('count-selected');
+    if (countEl) {
+      if (window.afAnimateCounter) window.afAnimateCounter(countEl, totalSelected, 0);
+      else countEl.innerText = totalSelected;
+    }
+    const mastheadEl = document.getElementById('masthead-selected');
+    if (mastheadEl) {
+      if (window.afAnimateCounter) window.afAnimateCounter(mastheadEl, totalSelected, 3);
+      else mastheadEl.innerText = String(totalSelected).padStart(3, '0');
+    }
+  }
+
+  async function handleSelectionClick(photoId, event) {
+    event.stopPropagation();
+    const cards = getPhotoCards();
+    const clickedCard = cards.find(c => c.getAttribute('data-photo-id') === photoId);
+    if (!clickedCard) return;
+
+    const currentIdx = cards.indexOf(clickedCard);
+    const targetSelected = clickedCard.getAttribute('data-selected') !== 'true';
+
+    if (event.shiftKey && lastSelectedIndex !== null) {
+      const start = Math.min(lastSelectedIndex, currentIdx);
+      const end = Math.max(lastSelectedIndex, currentIdx);
+      const rangeCards = cards.slice(start, end + 1);
+      const rangeIds = rangeCards.map(c => c.getAttribute('data-photo-id'));
+      const action = targetSelected ? 'select' : 'deselect';
+
+      setGridLoading(true);
+      try {
+        const res = await fetch(`/api/events/${EVENT_ID}/photos/select/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': CSRF_TOKEN,
+          },
+          body: JSON.stringify({ photo_ids: rangeIds, action: action })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          rangeCards.forEach(c => updateCardSelectionUI(c, targetSelected));
+          updateSelectedCounters(data.total_selected);
+          applyFilters();
+          showToast(`${rangeIds.length} frames ${targetSelected ? 'selected' : 'deselected'}.`);
+        } else {
+          showToast(data.error || 'Failed to update selection.', true);
+        }
+      } catch (err) {
+        showToast('Error communicating with server.', true);
+      } finally {
+        setGridLoading(false);
+      }
+      lastSelectedIndex = currentIdx;
+      return;
+    }
+
+    lastSelectedIndex = currentIdx;
+    await togglePhotoSelection(photoId, event);
+  }
+
+  async function togglePhotoSelection(photoId, event) {
+    if (event) event.stopPropagation();
+    try {
+      const res = await fetch(`/api/events/${EVENT_ID}/photos/select/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': CSRF_TOKEN,
+        },
+        body: JSON.stringify({ photo_ids: [photoId], action: 'toggle' })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const card = getPhotoCards().find(c => c.getAttribute('data-photo-id') === photoId);
+        if (card) {
+          const nextState = card.getAttribute('data-selected') !== 'true';
+          updateCardSelectionUI(card, nextState);
+        }
+        updateSelectedCounters(data.total_selected);
+        applyFilters();
+        if (activeLightboxIndex !== null) syncLightboxSelectionButton();
+      } else {
+        showToast(data.error || 'Failed to update photo selection.', true);
+      }
+    } catch (err) {
+      showToast('Error communicating with server.', true);
+    }
+  }
+
+  async function batchSelect(action) {
+    const cards = getPhotoCards();
+    const photoIds = cards.map(el => el.getAttribute('data-photo-id'));
+    if (!photoIds.length) return;
+    setGridLoading(true);
+    try {
+      const res = await fetch(`/api/events/${EVENT_ID}/photos/select/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': CSRF_TOKEN,
+        },
+        body: JSON.stringify({ photo_ids: photoIds, action: action })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const nextState = action === 'select';
+        cards.forEach(c => updateCardSelectionUI(c, nextState));
+        updateSelectedCounters(data.total_selected);
+        applyFilters();
+        showToast(nextState ? 'All frames selected.' : 'All frames deselected.');
+      }
+    } catch (err) {
+      showToast('Error updating selection.', true);
+    } finally {
+      setGridLoading(false);
+    }
   }
 
   // Validate Publish Gallery PIN Input
@@ -388,55 +876,116 @@
       }
     });
   }
-// Continued in main script block below
-  const EVENT_ID = "{{ event.id }}";
-  const CSRF_TOKEN = "{{ csrf_token }}";
 
   function togglePublishDrawer() {
     const el = document.getElementById('publishDrawer');
-    if (el) el.classList.toggle('hidden');
+    if (!el) return;
+    if (el.classList.contains('hidden')) {
+      afOpenModal(el);
+    } else {
+      afCloseModal(el);
+    }
   }
 
-  function openLightbox(url, name, meta, uploader) {
-    document.getElementById('lightboxImg').src = url;
+  function syncLightboxSelectionButton() {
+    const btn = document.getElementById('lightboxSelectBtn');
+    const txt = document.getElementById('lightboxSelectText');
+    if (!btn || !txt || activeLightboxIndex === null) return;
+    const card = getPhotoCards()[activeLightboxIndex];
+    if (!card) return;
+    const isSelected = card.getAttribute('data-selected') === 'true';
+    btn.className = `px-3 py-1.5 rounded-md border font-sans text-xs font-semibold transition flex items-center gap-1.5 ${
+      isSelected
+        ? 'bg-af-selected border-af-lilac text-af-ink'
+        : 'bg-af-plum border-af-plum-hover text-white hover:bg-af-plum-hover'
+    }`;
+    txt.innerText = isSelected ? 'Selected' : 'Select';
+  }
+
+  function openLightboxByIndex(index, isStep = false, stepDirection = 1) {
+    const cards = getPhotoCards();
+    const card = cards[index];
+    if (!card) return;
+    const wasOpen = activeLightboxIndex !== null;
+    activeLightboxIndex = index;
+    const url = card.getAttribute('data-original-url');
+    const name = card.getAttribute('data-filename');
+    const res = card.getAttribute('data-resolution');
+    const size = card.getAttribute('data-filesize');
+    const mime = card.getAttribute('data-mimetype');
+    const uploadedAt = card.getAttribute('data-uploadedat');
+    const uploader = card.getAttribute('data-uploader');
+    const frame = card.getAttribute('data-frame');
+
+    const modalEl = document.getElementById('lightbox');
+    const imgEl = document.getElementById('lightboxImg');
+    imgEl.src = url;
+    document.getElementById('lightboxFrameLabel').innerText = `NO. ${frame} OF ${String(cards.length).padStart(3, '0')}`;
     document.getElementById('lightboxMeta').innerHTML = `
-      <div class="text-white font-sans font-semibold">${name}</div>
-      <div>Resolution: ${meta} • Uploaded by: ${uploader}</div>
+      <div class="text-af-on-dark font-semibold text-sm">${name}</div>
+      <div>${res} · ${size} · ${mime} · Uploaded by ${uploader} (${uploadedAt})</div>
     `;
-    document.getElementById('lightbox').classList.remove('hidden');
+    syncLightboxSelectionButton();
+
+    if (isStep || wasOpen) {
+      if (window.afStepLightboxSlide) window.afStepLightboxSlide(imgEl, stepDirection);
+    } else if (window.afOpenLightboxFlip) {
+      const sourceThumb = card.querySelector('.photo-img-wrap img') || card;
+      window.afOpenLightboxFlip(modalEl, imgEl, sourceThumb);
+    } else {
+      afOpenModal(modalEl);
+    }
+  }
+
+  function stepLightbox(delta) {
+    if (activeLightboxIndex === null) return;
+    const cards = getPhotoCards();
+    if (!cards.length) return;
+    const nextIndex = (activeLightboxIndex + delta + cards.length) % cards.length;
+    openLightboxByIndex(nextIndex, true, delta);
+  }
+
+  function toggleCurrentLightboxSelection() {
+    if (activeLightboxIndex === null) return;
+    const card = getPhotoCards()[activeLightboxIndex];
+    if (card) {
+      togglePhotoSelection(card.getAttribute('data-photo-id'));
+    }
   }
 
   function closeLightbox() {
-    document.getElementById('lightbox').classList.add('hidden');
+    const cards = getPhotoCards();
+    const card = activeLightboxIndex !== null ? cards[activeLightboxIndex] : null;
+    const sourceThumb = card ? (card.querySelector('.photo-img-wrap img') || card) : null;
+    activeLightboxIndex = null;
+    if (window.afCloseLightboxFlip) {
+      window.afCloseLightboxFlip(document.getElementById('lightbox'), document.getElementById('lightboxImg'), sourceThumb);
+    } else {
+      afCloseModal(document.getElementById('lightbox'));
+    }
   }
 
-  function filterPhotos(mode) {
-    document.getElementById('filter-all').className = mode === 'all' 
-      ? 'px-3 py-1.5 bg-white text-zinc-950 font-semibold text-xs rounded-md transition shadow-sm'
-      : 'px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium text-xs rounded-md border border-zinc-800 transition';
-    
-    document.getElementById('filter-selected').className = mode === 'selected'
-      ? 'px-3 py-1.5 bg-white text-zinc-950 font-semibold text-xs rounded-md transition shadow-sm'
-      : 'px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium text-xs rounded-md border border-zinc-800 transition';
-
-    document.querySelectorAll('.photo-card').forEach(card => {
-      if (mode === 'selected') {
-        if (card.getAttribute('data-selected') === 'true') {
-          card.classList.remove('hidden');
-        } else {
-          card.classList.add('hidden');
-        }
-      } else {
-        card.classList.remove('hidden');
-      }
-    });
-  }
+  document.addEventListener('keydown', (e) => {
+    const lightboxEl = document.getElementById('lightbox');
+    if (lightboxEl && !lightboxEl.classList.contains('hidden')) {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') stepLightbox(1);
+      if (e.key === 'ArrowLeft') stepLightbox(-1);
+      return;
+    }
+    if (e.key === 'Escape') {
+      const pub = document.getElementById('publishDrawer');
+      const conf = document.getElementById('confirmModal');
+      if (pub && !pub.classList.contains('hidden')) afCloseModal(pub);
+      if (conf && !conf.classList.contains('hidden')) closeConfirmModal();
+    }
+  });
 
   async function deletePhoto(photoId, event) {
     event.stopPropagation();
     openConfirmModal(
       "Delete Photo",
-      "Are you sure you want to permanently delete this photo from the event?",
+      "Are you sure you want to permanently delete this photo from the event? This action cannot be undone.",
       async () => {
         try {
           const res = await fetch(`/api/events/${EVENT_ID}/photos/delete/`, {
@@ -449,8 +998,14 @@
           });
           const data = await res.json();
           if (res.ok) {
+            const card = getPhotoCards().find(c => c.getAttribute('data-photo-id') === photoId);
+            if (card) {
+              card.style.transition = 'transform 260ms var(--af-ease), opacity 240ms ease';
+              card.style.transform = 'scale(0.88)';
+              card.style.opacity = '0';
+            }
             showToast('Photo deleted successfully.');
-            setTimeout(() => location.reload(), 500);
+            setTimeout(() => location.reload(), 380);
           } else {
             showToast(data.error || 'Failed to delete photo.', true);
           }
@@ -461,49 +1016,7 @@
     );
   }
 
-  async function togglePhotoSelection(photoId, event) {
-    event.stopPropagation();
-    try {
-      const res = await fetch(`/api/events/${EVENT_ID}/photos/select/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': CSRF_TOKEN,
-        },
-        body: JSON.stringify({ photo_ids: [photoId], action: 'toggle' })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        location.reload();
-      } else {
-        showToast(data.error || 'Failed to update photo selection.', true);
-      }
-    } catch (err) {
-      showToast('Error communicating with server.', true);
-    }
-  }
-
-  async function batchSelect(action) {
-    const photoIds = Array.from(document.querySelectorAll('.photo-card')).map(el => el.getAttribute('data-photo-id'));
-    if (!photoIds.length) return;
-    try {
-      const res = await fetch(`/api/events/${EVENT_ID}/photos/select/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': CSRF_TOKEN,
-        },
-        body: JSON.stringify({ photo_ids: photoIds, action: action })
-      });
-      if (res.ok) {
-        location.reload();
-      }
-    } catch (err) {
-      showToast('Error updating selection.', true);
-    }
-  }
-
-  // Upload Handling
+  // Upload Handling with Full Error & Completion Feedback
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('fileInput');
 
@@ -511,16 +1024,16 @@
 
   dropzone.addEventListener('dragover', (e) => {
     e.preventDefault();
-    dropzone.classList.add('border-zinc-500', 'bg-zinc-900/50');
+    dropzone.classList.add('is-dragging');
   });
 
   dropzone.addEventListener('dragleave', () => {
-    dropzone.classList.remove('border-zinc-500', 'bg-zinc-900/50');
+    dropzone.classList.remove('is-dragging');
   });
 
   dropzone.addEventListener('drop', (e) => {
     e.preventDefault();
-    dropzone.classList.remove('border-zinc-500', 'bg-zinc-900/50');
+    dropzone.classList.remove('is-dragging');
     if (e.dataTransfer.files.length) {
       uploadFiles(e.dataTransfer.files);
     }
@@ -532,6 +1045,24 @@
     }
   });
 
+  function dismissUploadErrors() {
+    const errBox = document.getElementById('uploadErrorBox');
+    if (errBox) errBox.classList.add('hidden');
+  }
+
+  function showUploadErrors(items) {
+    const errBox = document.getElementById('uploadErrorBox');
+    const errList = document.getElementById('uploadErrorList');
+    if (!errBox || !errList || !items || !items.length) return;
+    errList.innerHTML = '';
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.innerText = `${item.filename || 'File'}: ${item.error || 'Upload rejected'}`;
+      errList.appendChild(li);
+    });
+    errBox.classList.remove('hidden');
+  }
+
   function uploadFiles(files) {
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
@@ -541,6 +1072,17 @@
     const progressDiv = document.getElementById('uploadProgress');
     const progressBar = document.getElementById('progressBar');
     const percentText = document.getElementById('uploadPercent');
+    const statusText = document.getElementById('uploadStatusText');
+    const successBanner = document.getElementById('uploadSuccessBanner');
+    const successText = document.getElementById('uploadSuccessText');
+
+    dismissUploadErrors();
+    if (successBanner) successBanner.classList.add('hidden');
+    if (statusText) {
+      statusText.innerText = `Uploading ${files.length} frame${files.length > 1 ? 's' : ''}...`;
+    }
+    progressBar.style.width = '0%';
+    percentText.innerText = '0%';
     progressDiv.classList.remove('hidden');
 
     const xhr = new XMLHttpRequest();
@@ -556,13 +1098,38 @@
     };
 
     xhr.onload = () => {
+      let data = {};
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch (e) {}
+
       if (xhr.status === 201) {
-        location.reload();
+        if (data.errors && data.errors.length) {
+          showUploadErrors(data.errors);
+          showToast(`Uploaded ${data.photos?.length || 0} photos; ${data.errors.length} failed.`, true);
+          progressDiv.classList.add('hidden');
+          if (data.photos && data.photos.length) {
+            setTimeout(() => location.reload(), 1800);
+          }
+        } else {
+          progressDiv.classList.add('hidden');
+          if (successBanner && successText) {
+            successText.innerText = `Uploaded ${data.photos?.length || files.length} frame(s). Refreshing contact sheet...`;
+            successBanner.classList.remove('hidden');
+          }
+          showToast('Upload complete.');
+          setTimeout(() => location.reload(), 550);
+        }
       } else {
-        const err = JSON.parse(xhr.responseText);
-        showToast(err.error || 'Upload failed.', true);
+        showUploadErrors(data.details || []);
+        showToast(data.error || 'Upload failed.', true);
         progressDiv.classList.add('hidden');
       }
+    };
+
+    xhr.onerror = () => {
+      showToast('Network error during upload.', true);
+      progressDiv.classList.add('hidden');
     };
 
     xhr.send(formData);
